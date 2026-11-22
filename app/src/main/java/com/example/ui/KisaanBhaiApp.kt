@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -102,7 +103,15 @@ fun KisaanBhaiApp(
     }
 
     val isUrduOrPashto = appLanguage == AppLanguage.URDU || appLanguage == AppLanguage.PASHTO
-    val layoutDirection = if (isUrduOrPashto) LayoutDirection.Ltr else LayoutDirection.Rtl
+    val layoutDirection = if (isUrduOrPashto) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+    val navItemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurface,
+        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+    )
 
     KisaanBookTheme(
         themeMode = themeMode,
@@ -128,12 +137,17 @@ fun KisaanBhaiApp(
                                 contentDescription = Strings.tabHome(appLanguage)
                             )
                         },
-                        label = { Text(Strings.tabHome(appLanguage), fontSize = 11.sp, fontWeight = if (currentTab == AppTab.HOME) FontWeight.Bold else FontWeight.Normal) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                        ),
+                        label = {
+                            Text(
+                                text = Strings.tabHome(appLanguage),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        },
+                        colors = navItemColors,
                         modifier = Modifier.testTag("nav_home")
                     )
 
@@ -147,12 +161,17 @@ fun KisaanBhaiApp(
                                 contentDescription = Strings.tabCommunity(appLanguage)
                             )
                         },
-                        label = { Text(Strings.tabCommunity(appLanguage), fontSize = 11.sp, fontWeight = if (currentTab == AppTab.COMMUNITY) FontWeight.Bold else FontWeight.Normal) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                        ),
+                        label = {
+                            Text(
+                                text = Strings.tabCommunity(appLanguage),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        },
+                        colors = navItemColors,
                         modifier = Modifier.testTag("nav_community")
                     )
 
@@ -166,12 +185,17 @@ fun KisaanBhaiApp(
                                 contentDescription = Strings.tabMarket(appLanguage)
                             )
                         },
-                        label = { Text(Strings.tabMarket(appLanguage), fontSize = 11.sp, fontWeight = if (currentTab == AppTab.MARKETPLACE) FontWeight.Bold else FontWeight.Normal) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                        ),
+                        label = {
+                            Text(
+                                text = Strings.tabMarket(appLanguage),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        },
+                        colors = navItemColors,
                         modifier = Modifier.testTag("nav_marketplace")
                     )
 
@@ -185,12 +209,17 @@ fun KisaanBhaiApp(
                                 contentDescription = Strings.tabProfile(appLanguage)
                             )
                         },
-                        label = { Text(Strings.tabProfile(appLanguage), fontSize = 11.sp, fontWeight = if (currentTab == AppTab.PROFILE) FontWeight.Bold else FontWeight.Normal) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                        ),
+                        label = {
+                            Text(
+                                text = Strings.tabProfile(appLanguage),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        },
+                        colors = navItemColors,
                         modifier = Modifier.testTag("nav_profile")
                     )
                 }
@@ -226,12 +255,14 @@ fun KisaanBhaiApp(
                                 HomeSubScreen.PLANT_DOCTOR -> {
                                     PlantDoctorScreen(
                                         listings = listings,
+                                        appLanguage = appLanguage,
                                         onBackClick = { viewModel.setHomeSubScreen(HomeSubScreen.HOME_MAIN) }
                                     )
                                 }
                                 HomeSubScreen.MY_CROPS -> {
                                     MyCropsScreen(
                                         crops = farmCrops,
+                                        appLanguage = appLanguage,
                                         onAddCropClick = { viewModel.openCreateCropDialog() },
                                         onBackClick = { viewModel.setHomeSubScreen(HomeSubScreen.HOME_MAIN) }
                                     )
@@ -240,6 +271,7 @@ fun KisaanBhaiApp(
                                     KhataScreen(
                                         entries = khataEntries,
                                         crops = farmCrops,
+                                        appLanguage = appLanguage,
                                         onAddEntryClick = { viewModel.openAddKhataDialog() },
                                         onDeleteEntry = { viewModel.deleteKhataEntry(it) },
                                         onBackClick = { viewModel.setHomeSubScreen(HomeSubScreen.HOME_MAIN) },
@@ -248,6 +280,7 @@ fun KisaanBhaiApp(
                                 }
                                 HomeSubScreen.CALENDAR -> {
                                     CalendarScreen(
+                                        appLanguage = appLanguage,
                                         onBackClick = { viewModel.setHomeSubScreen(HomeSubScreen.HOME_MAIN) }
                                     )
                                 }
@@ -257,9 +290,11 @@ fun KisaanBhaiApp(
                             CommunityScreen(
                                 communityPosts = communityPosts,
                                 selectedMediaFilter = communityFilter,
+                                appLanguage = appLanguage,
                                 onMediaFilterSelect = { viewModel.setCommunityFilter(it) },
                                 onCreatePostClick = { viewModel.openCreateCommunityPost() },
                                 onToggleLike = { viewModel.toggleCommunityPostLike(it) },
+                                onToggleSave = { viewModel.toggleCommunityPostSave(it) },
                                 onAddComment = { pId, text -> viewModel.addCommunityComment(pId, text) },
                                 onAddReply = { pId, cId, text -> viewModel.addCommunityReply(pId, cId, text) },
                                 onToggleCommentLike = { pId, cId -> viewModel.toggleCommunityCommentLike(pId, cId) },
@@ -269,6 +304,7 @@ fun KisaanBhaiApp(
                         AppTab.MARKETPLACE -> {
                             MarketplaceScreen(
                                 listings = listings,
+                                appLanguage = appLanguage,
                                 onCreateListingClick = { viewModel.openCreateListingSheet() },
                                 onContactSellerClick = { viewModel.openContactSeller(it) }
                             )
@@ -276,6 +312,7 @@ fun KisaanBhaiApp(
                         AppTab.NOTIFICATIONS -> {
                             NotificationsScreen(
                                 notifications = notifications,
+                                appLanguage = appLanguage,
                                 onBackClick = { viewModel.setTab(AppTab.HOME) },
                                 onNotificationClick = { viewModel.onNotificationClicked(it) },
                                 onMarkAllRead = { viewModel.markAllNotificationsRead() }
@@ -289,6 +326,7 @@ fun KisaanBhaiApp(
                                 posts = posts,
                                 questions = questions,
                                 savedPosts = posts.filter { it.isSaved },
+                                savedCommunityPosts = communityPosts.filter { it.isSaved },
                                 onEditProfileClick = { viewModel.openEditProfile() },
                                 onSettingsClick = { viewModel.openSettings() },
                                 onAuthClick = { viewModel.openAuth(isLogin = true) },
@@ -298,7 +336,13 @@ fun KisaanBhaiApp(
                                 onSaveClick = { viewModel.toggleSave(it) },
                                 onDeletePost = { viewModel.deletePost(it) },
                                 onFollowClick = { viewModel.toggleFollow(it) },
-                                onImageClick = { viewModel.openFullscreenPost(it) }
+                                onImageClick = { viewModel.openFullscreenPost(it) },
+                                onCommunityLikeClick = { viewModel.toggleCommunityPostLike(it) },
+                                onCommunitySaveClick = { viewModel.toggleCommunityPostSave(it) },
+                                onCommunityAddComment = { pId, text -> viewModel.addCommunityComment(pId, text) },
+                                onCommunityAddReply = { pId, cId, text -> viewModel.addCommunityReply(pId, cId, text) },
+                                onCommunityCommentLike = { pId, cId -> viewModel.toggleCommunityCommentLike(pId, cId) },
+                                onCommunityReplyLike = { pId, cId, rId -> viewModel.toggleCommunityReplyLike(pId, cId, rId) }
                             )
                         }
                     }
@@ -425,6 +469,7 @@ fun KisaanBhaiApp(
         if (showEditProfileDialog) {
             EditProfileDialog(
                 farmer = currentUser,
+                appLanguage = appLanguage,
                 onDismiss = { viewModel.closeEditProfile() },
                 onSave = { name, dist, crops, bio, avatarUri, userType ->
                     viewModel.updateProfile(name, dist, crops, bio, avatarUri, userType)
@@ -506,7 +551,16 @@ fun KisaanBhaiApp(
                             onClick = { showDistrictPickerDialog = false },
                             modifier = Modifier.align(Alignment.End)
                         ) {
-                            Text("Cancel / منسوخ")
+                            Text(
+                                text = when (appLanguage) {
+                                    AppLanguage.URDU -> "منسوخ"
+                                    AppLanguage.PASHTO -> "لغوه کول"
+                                    AppLanguage.ENGLISH -> "Cancel"
+                                },
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

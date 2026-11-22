@@ -22,21 +22,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
+import com.example.localization.AppLanguage
 import com.example.model.MarketplaceListing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MarketplaceScreen(
     listings: List<MarketplaceListing>,
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onCreateListingClick: () -> Unit,
     onContactSellerClick: (MarketplaceListing) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
+
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All Categories") }
 
-    val categories = listOf("All Categories", "Seeds", "Fertilizers", "Machinery", "Tools", "Pesticides", "Produce", "Services")
+    val categories = listOf(
+        "All Categories" to if (isUrdu) "تمام اشیاء" else if (isPashto) "ټول توکي" else "All Categories",
+        "Seeds" to if (isUrdu) "بیج" else if (isPashto) "تخمونه" else "Seeds",
+        "Fertilizers" to if (isUrdu) "کھاد" else if (isPashto) "سرې" else "Fertilizers",
+        "Machinery" to if (isUrdu) "مشینری" else if (isPashto) "ماشینري" else "Machinery",
+        "Tools" to if (isUrdu) "اوزار" else if (isPashto) "وسایل" else "Tools",
+        "Pesticides" to if (isUrdu) "ادویات" else if (isPashto) "درمل" else "Pesticides",
+        "Produce" to if (isUrdu) "فصل پیداوار" else if (isPashto) "حاصلات" else "Produce",
+        "Services" to if (isUrdu) "خدمات" else if (isPashto) "خدمتونه" else "Services"
+    )
 
     val filteredListings = remember(listings, searchQuery, selectedCategory) {
         listings.filter { item ->
@@ -64,31 +77,50 @@ fun MarketplaceScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    ) {
                         Text(
-                            text = "Kisaan Marketplace",
+                            text = if (isUrdu) "کسان منڈی" else if (isPashto) "د بزګرانو منډۍ" else "Kisaan Marketplace",
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "خرید و فروخت: بیج، کھاد اور زرعی آلات",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.primary
+                            text = if (isUrdu) "خرید و فروخت: بیج، کھاد اور زرعی آلات"
+                            else if (isPashto) "پېر او پلور: تخمونه، سرې او کرنیز وسایل"
+                            else "Buy & Sell: Seeds, Fertilizers & Machinery",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
                     Button(
                         onClick = onCreateListingClick,
                         shape = RoundedCornerShape(20.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier.testTag("sell_listing_button")
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("sell_listing_button")
                     ) {
                         Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Sell / Rent", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(
+                            text = if (isUrdu) "فروخت / کرایہ" else if (isPashto) "خرڅلاو / کرایه" else "Sell / Rent",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
@@ -96,7 +128,15 @@ fun MarketplaceScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search seeds, tractors, fertilizers, tools...") },
+                    placeholder = {
+                        Text(
+                            text = if (isUrdu) "بیج، ٹریکٹر، کھاد یا اوزار تلاش کریں..."
+                            else if (isPashto) "تخم، ټراکټور، سره یا وسایل ولټوئ..."
+                            else "Search seeds, tractors, fertilizers, tools...",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -112,12 +152,19 @@ fun MarketplaceScreen(
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(categories) { cat ->
-                        val isSelected = cat == selectedCategory
+                    items(categories) { (key, label) ->
+                        val isSelected = key == selectedCategory
                         FilterChip(
                             selected = isSelected,
-                            onClick = { selectedCategory = cat },
-                            label = { Text(cat) },
+                            onClick = { selectedCategory = key },
+                            label = {
+                                Text(
+                                    text = label,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -136,11 +183,9 @@ fun MarketplaceScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
         ) {
-
-
             // Safety banner
             item {
                 Surface(
@@ -160,10 +205,13 @@ fun MarketplaceScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Direct Farmer-to-Farmer Marketplace: Verified local suppliers and machinery owners.",
+                            text = if (isUrdu) "کسان سے کسان براہ راست منڈی: تصدیق شدہ مقامی ڈیلرز اور مشینری مالکان۔"
+                            else if (isPashto) "له بزګر څخه بزګر ته مخامخ منډۍ: باوري سیمه ییز پلورونکي."
+                            else "Direct Farmer-to-Farmer Marketplace: Verified local suppliers and machinery owners.",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -174,7 +222,7 @@ fun MarketplaceScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(40.dp),
+                            .padding(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -186,12 +234,17 @@ fun MarketplaceScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "No listings found in '$selectedCategory'",
+                                text = if (isUrdu) "اس زمرے میں کوئی اشتہار نہیں ملا"
+                                else if (isPashto) "په دې برخه کې کوم اعلان ونه موندل شو"
+                                else "No listings found in '$selectedCategory'",
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Have agricultural products or machinery to offer? Tap 'Sell / Rent'!",
+                                text = if (isUrdu) "اپنی زرعی اشیاء یا مشینری پیش کرنے کے لیے اوپر بٹن دبائیں۔"
+                                else if (isPashto) "د خپلو توکو یا ماشینري اعلان لپاره پورته تڼۍ کېکاږئ."
+                                else "Have agricultural products or machinery to offer? Tap 'Sell / Rent'!",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -202,6 +255,7 @@ fun MarketplaceScreen(
                 items(filteredListings, key = { it.id }) { listing ->
                     ListingCard(
                         listing = listing,
+                        appLanguage = appLanguage,
                         onContactClick = { onContactSellerClick(listing) }
                     )
                 }
@@ -213,8 +267,12 @@ fun MarketplaceScreen(
 @Composable
 fun ListingCard(
     listing: MarketplaceListing,
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onContactClick: () -> Unit
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -224,7 +282,6 @@ fun ListingCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Optional listing image
             if (listing.imageRes != null) {
                 Image(
                     painter = painterResource(id = listing.imageRes),
@@ -239,11 +296,11 @@ fun ListingCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp)
+                    .padding(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
@@ -255,15 +312,23 @@ fun ListingCard(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
 
+                    Spacer(modifier = Modifier.weight(1f))
+
                     Text(
                         text = "Rs. ${listing.price} / ${listing.unit}",
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -273,7 +338,9 @@ fun ListingCard(
                     text = listing.title,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -283,10 +350,11 @@ fun ListingCard(
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp,
-                    maxLines = 3
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Seller Details Card
                 Surface(
@@ -302,21 +370,27 @@ fun ListingCard(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Text(
                                     text = listing.sellerName,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (listing.isVerifiedSeller) {
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = "Verified",
+                                        contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp)
                                     )
@@ -334,7 +408,10 @@ fun ListingCard(
                                 Text(
                                     text = listing.sellerDistrict,
                                     fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -359,7 +436,6 @@ fun ListingCard(
                 ) {
                     val context = androidx.compose.ui.platform.LocalContext.current
 
-                    // Direct Call
                     Button(
                         onClick = {
                             val cleanNumber = listing.sellerPhone.replace(Regex("[^0-9+]"), "")
@@ -367,16 +443,24 @@ fun ListingCard(
                             context.startActivity(dialIntent)
                         },
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 40.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.Call, contentDescription = "Call", modifier = Modifier.size(16.dp))
+                        Icon(imageVector = Icons.Default.Call, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("کال", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (isUrdu) "کال" else if (isPashto) "اړیکه" else "Call",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
-                    // Direct WhatsApp
                     Button(
                         onClick = {
                             val cleanNumber = listing.sellerPhone.replace(Regex("[^0-9]"), "")
@@ -386,23 +470,40 @@ fun ListingCard(
                             context.startActivity(waIntent)
                         },
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 40.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.Chat, contentDescription = "WhatsApp", modifier = Modifier.size(16.dp), tint = Color.White)
+                        Icon(imageVector = Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color.White)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("واٹس ایپ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(
+                            text = if (isUrdu) "واٹس ایپ" else if (isPashto) "واټساپ" else "WhatsApp",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
-                    // More Details
                     OutlinedButton(
                         onClick = onContactClick,
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        modifier = Modifier.weight(1f)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 40.dp)
                     ) {
-                        Text("تفصیلات", fontSize = 12.sp)
+                        Text(
+                            text = if (isUrdu) "تفصیلات" else if (isPashto) "تفصیل" else "Details",
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

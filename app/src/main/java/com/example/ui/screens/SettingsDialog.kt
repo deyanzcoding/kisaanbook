@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -43,7 +44,6 @@ fun SettingsDialog(
     val isUrdu = currentLanguage == AppLanguage.URDU
     val isPashto = currentLanguage == AppLanguage.PASHTO
 
-    // Notification toggles
     var notifyCropPlanner by remember { mutableStateOf(true) }
     var notifyKhata by remember { mutableStateOf(true) }
     var notifyGeneralTips by remember { mutableStateOf(true) }
@@ -64,12 +64,18 @@ fun SettingsDialog(
                                 Text(
                                     text = if (isUrdu) "ترتیبات" else if (isPashto) "تنظیمات" else "Settings",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
+                                    fontSize = 18.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "کسان بُک ترتیبات و اطلاعات",
+                                    text = if (isUrdu) "کسان بُک ترتیبات و اطلاعات"
+                                    else if (isPashto) "د کِسان بُک تنظیمات او خبرتیاوې"
+                                    else "Kisaan Book Settings & Alerts",
                                     fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         },
@@ -77,7 +83,7 @@ fun SettingsDialog(
                             IconButton(onClick = onDismiss) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back"
+                                    contentDescription = if (isUrdu) "واپس" else if (isPashto) "شاته" else "Back"
                                 )
                             }
                         },
@@ -95,7 +101,7 @@ fun SettingsDialog(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // SECTION 1: Notifications Settings Banner (Crop Planner, Khata, Tips)
+                    // SECTION 1: Notifications Settings Banner
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
@@ -110,7 +116,8 @@ fun SettingsDialog(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 Surface(
                                     shape = CircleShape,
@@ -126,54 +133,63 @@ fun SettingsDialog(
                                         )
                                     }
                                 }
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (isUrdu) "اطلاعات اور یاددہانی" else if (isPashto) "خبرتیاوې او یادونې" else "Notifications & Alerts",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = if (isUrdu) "فصلوں اور کھاتہ کے بروقت الرٹس حاصل کریں" else "Stay updated on farming schedules and ledger",
+                                        text = if (isUrdu) "فصلوں اور کھاتہ کے بروقت الرٹس حاصل کریں"
+                                        else if (isPashto) "د فصلونو او حساب پر وخت خبرتیاوې ترلاسه کړئ"
+                                        else "Stay updated on farming schedules and ledger",
                                         fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-                            // 1. Crop Planner Notifications
                             NotificationSwitchRow(
                                 title = if (isUrdu) "فصل پلانر اور سپرے یاددہانی" else if (isPashto) "د فصلونو پلان او سپری یادونه" else "Crop Planner & Spray Reminders",
-                                subtitle = if (isUrdu) "کھاد، ادویات اور پانی لگانے کے اوقات کی بروقت اطلاع" else "Nutrient timings, spray intervals, and harvest dates",
+                                subtitle = if (isUrdu) "کھاد، ادویات اور پانی لگانے کے اوقات کی بروقت اطلاع"
+                                else if (isPashto) "د سرې، درملو او اوبو ورکولو پر وخت خبرتیا"
+                                else "Nutrient timings, spray intervals, and harvest dates",
                                 checked = notifyCropPlanner,
                                 onCheckedChange = { notifyCropPlanner = it }
                             )
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
-                            // 2. Zameen-dari Khata Notifications
                             NotificationSwitchRow(
-                                title = if (isUrdu) "زمین داری کھاتہ الرٹس" else if (isPashto) "د ځمکه دارۍ حساب خبرتیا" else "Zameen-dari Khata Alerts",
-                                subtitle = if (isUrdu) "آمدن، اخراجات اور منافع کی ہفتہ وار رپورٹ" else "Weekly profit/loss and expense summaries",
+                                title = if (isUrdu) "زمین داری کھاتہ الرٹس" else if (isPashto) "د ځمکه دارۍ حساب خبرتیا" else "Farm Ledger Alerts",
+                                subtitle = if (isUrdu) "آمدن، اخراجات اور منافع کی ہفتہ وار رپورٹ"
+                                else if (isPashto) "د عاید، لګښتونو او ګټې اونیز راپور"
+                                else "Weekly profit, loss, and expense summaries",
                                 checked = notifyKhata,
                                 onCheckedChange = { notifyKhata = it }
                             )
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
-                            // 3. General Agricultural Tips
                             NotificationSwitchRow(
-                                title = if (isUrdu) "زرعی مشورے اور موسمی انتباہ" else if (isPashto) "کرنیزې مشورې او موسم الرټ" else "Agri Tips & Weather Warnings",
-                                subtitle = if (isUrdu) "محکمہ موسمیات کی پیشگوئی اور ماہرین کے جدید طریقے" else "Critical weather alerts and expert farming advice",
+                                title = if (isUrdu) "زرعی مشورے اور موسمی انتباہ" else if (isPashto) "کرنیزې مشورې او هوا الرټ" else "Agri Tips & Weather Warnings",
+                                subtitle = if (isUrdu) "محکمہ موسمیات کی پیشگوئی اور ماہرین کے جدید طریقے"
+                                else if (isPashto) "د هوا وړاندوینه او د پوهانو نوې کرنیزې طریقې"
+                                else "Critical weather alerts and expert farming advice",
                                 checked = notifyGeneralTips,
                                 onCheckedChange = { notifyGeneralTips = it }
                             )
                         }
                     }
 
-                    // SECTION 2: Language Selector (Urdu Default, English, Pashto)
+                    // SECTION 2: Language Selector
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
@@ -198,7 +214,10 @@ fun SettingsDialog(
                                     text = if (isUrdu) "ایپ کی زبان منتخب کریں" else if (isPashto) "د اپلیکیشن ژبه غوره کړئ" else "Select App Language",
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
 
@@ -209,7 +228,7 @@ fun SettingsDialog(
                                 LanguageOptionCard(
                                     language = AppLanguage.URDU,
                                     title = "اردو",
-                                    subtitle = "بنیادی زبان",
+                                    subtitle = if (isUrdu) "بنیادی زبان" else if (isPashto) "اردو" else "Urdu",
                                     isSelected = currentLanguage == AppLanguage.URDU,
                                     onClick = { onLanguageChange(AppLanguage.URDU) },
                                     modifier = Modifier.weight(1f)
@@ -217,7 +236,7 @@ fun SettingsDialog(
                                 LanguageOptionCard(
                                     language = AppLanguage.ENGLISH,
                                     title = "English",
-                                    subtitle = "انگریزی",
+                                    subtitle = if (isUrdu) "انگریزی" else if (isPashto) "انګلیسي" else "Default LTR",
                                     isSelected = currentLanguage == AppLanguage.ENGLISH,
                                     onClick = { onLanguageChange(AppLanguage.ENGLISH) },
                                     modifier = Modifier.weight(1f)
@@ -225,7 +244,7 @@ fun SettingsDialog(
                                 LanguageOptionCard(
                                     language = AppLanguage.PASHTO,
                                     title = "پښتو",
-                                    subtitle = "پشتو",
+                                    subtitle = if (isUrdu) "پشتو" else if (isPashto) "مورنۍ ژبه" else "Pashto",
                                     isSelected = currentLanguage == AppLanguage.PASHTO,
                                     onClick = { onLanguageChange(AppLanguage.PASHTO) },
                                     modifier = Modifier.weight(1f)
@@ -234,7 +253,7 @@ fun SettingsDialog(
                         }
                     }
 
-                    // SECTION 3: Display Mode (Light / Dark / Auto)
+                    // SECTION 3: Display Mode
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
@@ -256,10 +275,13 @@ fun SettingsDialog(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (isUrdu) "ڈسپلے موڈ" else if (isPashto) "ډیسپلی موډ" else "Theme & Appearance",
+                                    text = if (isUrdu) "ڈسپلے موڈ" else if (isPashto) "د بڼې حالت" else "Theme & Appearance",
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
 
@@ -268,21 +290,21 @@ fun SettingsDialog(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 ThemeOptionCard(
-                                    title = if (isUrdu) "روشن" else "Light",
+                                    title = if (isUrdu) "روشن" else if (isPashto) "رڼا" else "Light",
                                     icon = Icons.Default.LightMode,
                                     isSelected = currentTheme == ThemeMode.LIGHT,
                                     onClick = { onThemeChange(ThemeMode.LIGHT) },
                                     modifier = Modifier.weight(1f)
                                 )
                                 ThemeOptionCard(
-                                    title = if (isUrdu) "ڈارک" else "Dark",
+                                    title = if (isUrdu) "ڈارک" else if (isPashto) "تیاره" else "Dark",
                                     icon = Icons.Default.DarkMode,
                                     isSelected = currentTheme == ThemeMode.DARK,
                                     onClick = { onThemeChange(ThemeMode.DARK) },
                                     modifier = Modifier.weight(1f)
                                 )
                                 ThemeOptionCard(
-                                    title = if (isUrdu) "خودکار" else "Auto",
+                                    title = if (isUrdu) "خودکار" else if (isPashto) "خپلسری" else "Auto",
                                     icon = Icons.Default.BrightnessAuto,
                                     isSelected = currentTheme == ThemeMode.SYSTEM,
                                     onClick = { onThemeChange(ThemeMode.SYSTEM) },
@@ -314,10 +336,13 @@ fun SettingsDialog(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (isUrdu) "اکاؤنٹ اور سیشن" else "Account & Session",
+                                    text = if (isUrdu) "اکاؤنٹ اور سیشن" else if (isPashto) "ګڼون او ناسته" else "Account & Session",
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
 
@@ -329,7 +354,10 @@ fun SettingsDialog(
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 8.dp)
                                     ) {
                                         Surface(
                                             shape = CircleShape,
@@ -340,21 +368,28 @@ fun SettingsDialog(
                                                 Text(
                                                     text = currentUser.name.take(2).uppercase(),
                                                     fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    maxLines = 1
                                                 )
                                             }
                                         }
 
-                                        Column {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = currentUser.name,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp
+                                                fontSize = 14.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = "${currentUser.district} • فعال صارف",
+                                                text = if (isUrdu) "${currentUser.district} • فعال صارف"
+                                                else if (isPashto) "${currentUser.district} • فعال کارونکی"
+                                                else "${currentUser.district} • Active User",
                                                 fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
@@ -364,10 +399,13 @@ fun SettingsDialog(
                                         color = Color(0xFFE8F5E9)
                                     ) {
                                         Text(
-                                            text = "لاگ ان ہے",
+                                            text = if (isUrdu) "لاگ ان ہے" else if (isPashto) "ننوتی" else "Signed In",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFF2E7D32),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }
@@ -375,23 +413,39 @@ fun SettingsDialog(
 
                                 OutlinedButton(
                                     onClick = onLogout,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFC62828)),
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Icon(imageVector = Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("اکاؤنٹ سے لاگ آؤٹ کریں", fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = if (isUrdu) "اکاؤنٹ سے لاگ آؤٹ کریں" else if (isPashto) "له ګڼون څخه ووځئ" else "Log Out of Account",
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             } else {
                                 Button(
                                     onClick = onOpenAuth,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp),
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("لاگ ان یا نیا اکاؤنٹ بنائیں", fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = if (isUrdu) "لاگ ان یا نیا اکاؤنٹ بنائیں" else if (isPashto) "ننوځئ یا نوی ګڼون جوړ کړئ" else "Sign In or Create Account",
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -421,7 +475,9 @@ fun NotificationSwitchRow(
                 text = title,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -464,12 +520,18 @@ fun LanguageOptionCard(
                 text = title,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
                 fontSize = 11.sp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -505,7 +567,10 @@ fun ThemeOptionCard(
                 text = title,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                 fontSize = 12.sp,
-                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

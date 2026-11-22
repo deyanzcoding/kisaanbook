@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -29,12 +31,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.localization.AppLanguage
 import com.example.model.FarmCrop
 import com.example.model.Farmer
@@ -165,18 +170,39 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                text = if (isUrdu) "کسان بُک" else if (isPashto) "کِسان بُک" else "Kisaan Book",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_kisaan_book_logo),
+                                contentDescription = if (isUrdu) "کسان بُک لوگو" else if (isPashto) "د کِسان بُک نښان" else "Kisaan Book Logo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(12.dp))
                             )
-                            Text(
-                                text = if (isUrdu) "کسانوں کا اپنا زرعی اور مالیاتی مرکز" else "Farmer's Agricultural & Financial Hub",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (isUrdu) "کسان بُک" else if (isPashto) "کِسان بُک" else "Kisaan Book",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (isUrdu) "زرعی اور مالیاتی مرکز" else if (isPashto) "کرنیز او مالي مرکز" else "Agricultural & Financial Hub",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
 
                         Row(
@@ -214,7 +240,10 @@ fun HomeScreen(
                                         text = selectedDistrict.ifBlank { "Mardan" },
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     if (isLocating) {
                                         CircularProgressIndicator(
@@ -262,22 +291,22 @@ fun HomeScreen(
             )
         }
 
-        // 3. Feature 1: Plant Doctor / Crop Problem Scanner (Camera / Picture AI)
+        // 3. Feature 1: Plant Doctor / Crop Problem Scanner
         item {
             PaddingBox {
                 FeatureHubCard(
-                    title = if (isUrdu) "پودوں کا ڈاکٹر اور بیماری کی تشخیص" else if (isPashto) "د بوټو ډاکټر او د ناروغۍ تشخیص" else "Plant Doctor & Crop Problem Scanner",
-                    subtitle = if (isUrdu) "کیمرہ سے پودے یا پتے کی تصویر لیں، فوری بیماری، علامات اور مجاز ادویات جانیں" else "Take a picture of damaged crop/leaf to instantly identify disease, symptoms, and sprays",
+                    title = if (isUrdu) "پودوں کا ڈاکٹر اور بیماری کی تشخیص" else if (isPashto) "د بوټو ډاکټر او د ناروغۍ تشخیص" else "Plant Doctor & Crop Scanner",
+                    subtitle = if (isUrdu) "کیمرہ سے پودے یا پتے کی تصویر لیں، فوری بیماری اور علاج جانیں" else if (isPashto) "د کیمرې له لارې د پاڼې انځور واخلئ او سمدستي درملنه وګورئ" else "Take a photo of damaged leaves to detect disease, symptoms, and sprays",
                     icon = Icons.Default.CameraAlt,
-                    badgeText = if (isUrdu) "کیمرہ تشخیص" else "Camera Scanner",
-                    primaryActionText = if (isUrdu) "فصل معائنہ شروع کریں" else "Open Plant Doctor",
+                    badgeText = if (isUrdu) "کیمرہ معائنہ" else if (isPashto) "کیمره معاینه" else "Camera Scanner",
+                    primaryActionText = if (isUrdu) "فصل معائنہ شروع کریں" else if (isPashto) "د فصل معاینه پیل کړئ" else "Open Plant Doctor",
                     gradientColors = listOf(Color(0xFF2E7D32), Color(0xFF1B5E20)),
                     onClick = onOpenPlantDoctor
                 )
             }
         }
 
-        // 4. Feature 2: My Farm Crops Planner (Zameen-dari)
+        // 4. Feature 2: Crop Planner
         item {
             PaddingBox {
                 FarmCropsHubCard(
@@ -290,7 +319,7 @@ fun HomeScreen(
             }
         }
 
-        // 5. Feature 3: Zameen-dari Khata (Farm Expense & Income Ledger)
+        // 5. Feature 3: Farm Ledger (Zameen-dari Khata)
         item {
             PaddingBox {
                 KhataHubCard(
@@ -311,11 +340,11 @@ fun HomeScreen(
         item {
             PaddingBox {
                 FeatureHubCard(
-                    title = if (isUrdu) "پاکستان زرعی کلینڈر" else if (isPashto) "د پاکستان کرنیزه جنتري" else "Pakistan Agricultural Calendar",
-                    subtitle = if (isUrdu) "عیسوی، ہجری اور پشتون/دیسی کلینڈر کے مطابق بوائی اور کٹائی کے اوقات" else "Gregorian, Hijri, and Pashtun / Desi calendar with provincial crop guides",
+                    title = if (isUrdu) "پاکستان زرعی کلینڈر" else if (isPashto) "د پاکستان کرنیزه جنتري" else "Pakistan Crop Calendar",
+                    subtitle = if (isUrdu) "عیسوی، ہجری اور پشتون کلینڈر کے مطابق بوائی اور کٹائی کے اوقات" else if (isPashto) "د عیسوي، هجري او پښتون جنتري له مخې د کرکېلې وختونه" else "Gregorian, Hijri, and Pashtun sowing calendar with regional guides",
                     icon = Icons.Default.CalendarMonth,
-                    badgeText = if (isUrdu) "پشتون و دیسی" else "3 Calendars",
-                    primaryActionText = if (isUrdu) "زرعی کلینڈر کھولیں" else "Open Calendar",
+                    badgeText = if (isUrdu) "تین کلینڈر" else if (isPashto) "درې جنترۍ" else "3 Calendars",
+                    primaryActionText = if (isUrdu) "زرعی کلینڈر کھولیں" else if (isPashto) "کرنیزه جنتري پرانیزئ" else "Open Calendar",
                     gradientColors = listOf(Color(0xFF00796B), Color(0xFF004D40)),
                     onClick = onOpenCalendar
                 )
@@ -368,45 +397,56 @@ fun CompactWeatherCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Weather Icon (Sun / Half Sun / Cloud)
+                    // Weather Icon
                     Surface(
                         shape = CircleShape,
                         color = Color(0xFFFFF3E0),
-                        modifier = Modifier.size(52.dp)
+                        modifier = Modifier.size(50.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.WbSunny,
                                 contentDescription = "Sunny",
                                 tint = Color(0xFFF57C00),
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(30.dp)
                             )
                         }
                     }
 
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Text(
                                 text = "24°C",
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (isUrdu) "آج، معتدل دھوپ" else if (isPashto) "نن، نمر لرونکی" else "Today, Sunny",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                         Text(
                             text = "${district.ifBlank { "Mardan" }} • " + if (isUrdu) "فصلوں کے لیے سازگار موسم" else if (isPashto) "د فصلونو لپاره مناسب موسم" else "Good farming conditions",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -451,8 +491,11 @@ fun CompactWeatherCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.WbSunny,
@@ -460,34 +503,35 @@ fun CompactWeatherCard(
                                     tint = Color(0xFFF57C00),
                                     modifier = Modifier.size(22.dp)
                                 )
-                                Column {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = if (isUrdu) "آج (موجودہ دن)" else if (isPashto) "نن (اوسنۍ ورځ)" else "Today (Current)",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = MaterialTheme.colorScheme.primary
-                                        ) {
-                                            Text(
-                                                text = if (isUrdu) "موجودہ" else if (isPashto) "اوسنی" else "Now",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onPrimary,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                    }
+                                Text(
+                                    text = if (isUrdu) "آج (موجودہ دن)" else if (isPashto) "نن (اوسنۍ ورځ)" else "Today (Current)",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.primary
+                                ) {
+                                    Text(
+                                        text = if (isUrdu) "موجودہ" else if (isPashto) "اوسنی" else "Now",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
                                 }
                             }
                             Text(
                                 text = "24°C / 13°C",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -510,6 +554,9 @@ fun CompactWeatherCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
@@ -522,13 +569,17 @@ fun CompactWeatherCard(
                                 Text(
                                     text = item.day,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             Text(
                                 text = item.tempRange,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -589,6 +640,9 @@ fun FeatureHubCard(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -606,7 +660,9 @@ fun FeatureHubCard(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = subtitle,
@@ -624,15 +680,18 @@ fun FeatureHubCard(
                         contentColor = gradientColors.first()
                     ),
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = primaryActionText,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
-                        imageVector = Icons.Default.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -671,6 +730,9 @@ fun FarmCropsHubCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -688,16 +750,20 @@ fun FarmCropsHubCard(
                         }
                     }
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isUrdu) "میری فصلیں (Crop Planner)" else if (isPashto) "زما فصلونه" else "My Farm Crops",
+                            text = if (isUrdu) "فصل پلانر" else if (isPashto) "د فصل پلانر" else "Crop Planner",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (isUrdu) "${crops.size} فصلیں زیر کاشت" else "${crops.size} active crops",
+                            text = if (isUrdu) "${crops.size} فصلیں زیر کاشت" else if (isPashto) "${crops.size} فعال فصلونه" else "${crops.size} active crops",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -705,17 +771,23 @@ fun FarmCropsHubCard(
                 FilledTonalButton(
                     onClick = onCreateCrop,
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (isUrdu) "نئی فصل" else "Add Crop", fontSize = 12.sp)
+                    Text(
+                        text = if (isUrdu) "نئی فصل" else if (isPashto) "نوی فصل" else "Add Crop",
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
             if (crops.isEmpty()) {
                 Text(
-                    text = if (isUrdu) "ابھی کوئی فصل درج نہیں ہے۔ نئی فصل شامل کریں تاکہ کھاد اور سپرے کی شیڈولنگ مل سکے۔" else "No crops added yet. Add your crop for tailored nutrients and medicine schedules.",
+                    text = if (isUrdu) "ابھی کوئی فصل درج نہیں ہے۔ نئی فصل شامل کریں تاکہ کھاد اور سپرے کی شیڈولنگ مل سکے۔" else if (isPashto) "تر اوسه کوم فصل نشته. نوی فصل اضافه کړئ." else "No crops added yet. Add your crop for tailored nutrients and medicine schedules.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -740,15 +812,22 @@ fun FarmCropsHubCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "${crop.cropNameUrdu} (${crop.variety})",
+                                    text = if (isUrdu || isPashto) "${crop.cropNameUrdu} (${crop.variety})" else "${crop.cropName} (${crop.variety})",
                                     fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp)
                                 )
                                 Text(
-                                    text = "${crop.areaAcres} " + if (isUrdu) "ایکڑ" else "Acres",
+                                    text = "${crop.areaAcres} " + if (isUrdu) "ایکڑ" else if (isPashto) "ایکړ" else "Acres",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
 
@@ -764,17 +843,25 @@ fun FarmCropsHubCard(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = crop.currentStageUrdu,
+                                    text = if (isUrdu || isPashto) crop.currentStageUrdu else crop.currentStage,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp)
                                 )
                                 Text(
-                                    text = if (isUrdu) "${crop.remainingDays} دن باقی" else "${crop.remainingDays} days left",
+                                    text = if (isUrdu) "${crop.remainingDays} دن باقی" else if (isPashto) "${crop.remainingDays} ورځې پاتې" else "${crop.remainingDays} days left",
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -785,16 +872,21 @@ fun FarmCropsHubCard(
             OutlinedButton(
                 onClick = onOpenAllCrops,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                Text(if (isUrdu) "فصلوں کی مکمل فہرست و شیڈول دیکھیں" else "View All Crops & Schedules")
+                Text(
+                    text = if (isUrdu) "فصلوں کی مکمل فہرست دیکھیں" else if (isPashto) "د فصلونو بشپړ مهالویش وګورئ" else "View Crop Planner & Schedules",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
 }
 
 /**
- * Zameen-dari Khata Hub Card
+ * Farm Ledger Hub Card (Zameen-dari Khata)
  */
 @Composable
 fun KhataHubCard(
@@ -817,8 +909,8 @@ fun KhataHubCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -826,6 +918,9 @@ fun KhataHubCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -843,16 +938,20 @@ fun KhataHubCard(
                         }
                     }
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isUrdu) "زمین داری کھاتہ (Farm Ledger)" else if (isPashto) "د ځمکه دارۍ حساب" else "Zameen-dari Khata",
+                            text = if (isUrdu) "زمین داری کھاتہ" else if (isPashto) "د ځمکه دارۍ حساب" else "Farm Ledger",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (isUrdu) "$entryCount اندراجات محفوظ" else "$entryCount recorded entries",
+                            text = if (isUrdu) "$entryCount اندراجات محفوظ" else if (isPashto) "$entryCount ثبت شوي حسابونه" else "$entryCount recorded entries",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -860,11 +959,17 @@ fun KhataHubCard(
                 FilledTonalButton(
                     onClick = onAddEntry,
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (isUrdu) "نیا اندراج" else "Add Entry", fontSize = 12.sp)
+                    Text(
+                        text = if (isUrdu) "نیا اندراج" else if (isPashto) "نوی اندراج" else "Add Entry",
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -881,9 +986,11 @@ fun KhataHubCard(
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
-                            text = if (isUrdu) "کل خرچ" else "Total Expense",
+                            text = if (isUrdu) "کل خرچ" else if (isPashto) "ټول لګښت" else "Total Expense",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFC62828)
+                            color = Color(0xFFC62828),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "₨ ${numberFormat.format(totalExpense)}",
@@ -904,9 +1011,11 @@ fun KhataHubCard(
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
-                            text = if (isUrdu) "کل آمدن" else "Total Income",
+                            text = if (isUrdu) "کل آمدن" else if (isPashto) "ټول عاید" else "Total Income",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF2E7D32)
+                            color = Color(0xFF2E7D32),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "₨ ${numberFormat.format(totalIncome)}",
@@ -929,9 +1038,11 @@ fun KhataHubCard(
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
-                            text = if (isUrdu) "خالص نفع" else "Net Profit",
+                            text = if (isUrdu) "خالص نفع" else if (isPashto) "خالصه ګټه" else "Net Profit",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (netProfit >= 0) Color(0xFF1565C0) else Color(0xFFC62828)
+                            color = if (netProfit >= 0) Color(0xFF1565C0) else Color(0xFFC62828),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "₨ ${numberFormat.format(netProfit)}",
@@ -948,9 +1059,14 @@ fun KhataHubCard(
             OutlinedButton(
                 onClick = onOpenKhata,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                Text(if (isUrdu) "مکمل کھاتہ و تفصیلات دیکھیں" else "Open Full Ledger & Reports")
+                Text(
+                    text = if (isUrdu) "مکمل کھاتہ و تفصیلات دیکھیں" else if (isPashto) "بشپړ حساب کتاب وګورئ" else "Open Farm Ledger & Reports",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

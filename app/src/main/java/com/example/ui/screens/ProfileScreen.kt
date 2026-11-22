@@ -1,9 +1,12 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,15 +17,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import com.example.localization.AppLanguage
 import com.example.localization.Strings
+import com.example.model.CommunityPost
 import com.example.model.Farmer
 import com.example.model.Post
 import com.example.model.Question
@@ -36,6 +42,7 @@ fun ProfileScreen(
     posts: List<Post>,
     questions: List<Question>,
     savedPosts: List<Post>,
+    savedCommunityPosts: List<CommunityPost> = emptyList(),
     onEditProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAuthClick: () -> Unit,
@@ -46,10 +53,21 @@ fun ProfileScreen(
     onDeletePost: (String) -> Unit,
     onFollowClick: (String) -> Unit = {},
     onImageClick: (Post) -> Unit = {},
+    onCommunityLikeClick: (String) -> Unit = {},
+    onCommunitySaveClick: (String) -> Unit = {},
+    onCommunityAddComment: (String, String) -> Unit = { _, _ -> },
+    onCommunityAddReply: (String, String, String) -> Unit = { _, _, _ -> },
+    onCommunityCommentLike: (String, String) -> Unit = { _, _ -> },
+    onCommunityReplyLike: (String, String, String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
+
     var selectedProfileTab by remember { mutableIntStateOf(0) } // 0: Posts, 1: Questions, 2: Saved
     var isBioExpanded by remember { mutableStateOf(false) }
+    var userProfileModal by remember { mutableStateOf<Farmer?>(null) }
 
     val myPosts = remember(posts, farmer.id) {
         posts.filter { it.author.id == farmer.id }
@@ -58,6 +76,8 @@ fun ProfileScreen(
     val myQuestions = remember(questions, farmer.id) {
         questions.filter { it.author.id == farmer.id }
     }
+
+    val totalSavedCount = savedPosts.size + savedCommunityPosts.size
 
     LazyColumn(
         modifier = modifier
@@ -76,7 +96,7 @@ fun ProfileScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
                 ) {
                     // Header Row with Settings button
                     Row(
@@ -88,7 +108,10 @@ fun ProfileScreen(
                             text = Strings.tabProfile(appLanguage),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                         IconButton(
                             onClick = onSettingsClick,
@@ -96,16 +119,16 @@ fun ProfileScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Settings,
-                                contentDescription = "Settings",
+                                contentDescription = Strings.settingsTitle(appLanguage),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     if (isLoggedIn) {
-                        // Avatar and Stats Row (Instagram Style)
+                        // Avatar and Stats Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -121,7 +144,7 @@ fun ProfileScreen(
                                 if (farmer.avatarUri != null) {
                                     AsyncImage(
                                         model = farmer.avatarUri,
-                                        contentDescription = "Profile Photo",
+                                        contentDescription = farmer.name,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .fillMaxSize()
@@ -132,41 +155,58 @@ fun ProfileScreen(
                                         text = farmer.avatarInitials,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 24.sp,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        maxLines = 1
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.width(20.dp))
+                            Spacer(modifier = Modifier.width(16.dp))
 
                             // Stats: Posts, Followers, Following
                             Row(
                                 modifier = Modifier.weight(1f),
                                 horizontalArrangement = Arrangement.SpaceAround
                             ) {
-                                StatColumn(count = myPosts.size.toString(), label = "Posts")
-                                StatColumn(count = farmer.followersCount.toString(), label = "Followers")
-                                StatColumn(count = farmer.followingCount.toString(), label = "Following")
+                                StatColumn(
+                                    count = myPosts.size.toString(),
+                                    label = if (isUrdu) "پوسٹس" else if (isPashto) "پوسټونه" else "Posts"
+                                )
+                                StatColumn(
+                                    count = farmer.followersCount.toString(),
+                                    label = if (isUrdu) "فالوورز" else if (isPashto) "څارونکي" else "Followers"
+                                )
+                                StatColumn(
+                                    count = farmer.followingCount.toString(),
+                                    label = if (isUrdu) "فالوونگ" else if (isPashto) "څارل شوي" else "Following"
+                                )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         // Bio Details Header
                         Text(
                             text = farmer.name,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "@${farmer.username}",
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.LocationOn,
                                 contentDescription = null,
@@ -175,14 +215,23 @@ fun ProfileScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "${farmer.district} • ${farmer.experienceYears}+ years farming",
+                                text = if (isUrdu) {
+                                    "${farmer.district} • ${farmer.experienceYears}+ سال کا تجربہ"
+                                } else if (isPashto) {
+                                    "${farmer.district} • ${farmer.experienceYears}+ کاله تجربه"
+                                } else {
+                                    "${farmer.district} • ${farmer.experienceYears}+ years experience"
+                                },
                                 fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                        // Compact Bio paragraph: Clicking the bio itself toggles show more/show less
+                        // Compact Bio paragraph: Clicking toggles show more/show less
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -194,17 +243,23 @@ fun ProfileScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 lineHeight = 18.sp,
                                 maxLines = if (isBioExpanded) Int.MAX_VALUE else 2,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(top = 2.dp)
+                                modifier = Modifier.padding(top = 4.dp)
                             ) {
                                 Text(
-                                    text = if (isBioExpanded) "کم دکھائیں (Show less)" else "مزید دکھائیں (Show more)",
+                                    text = if (isBioExpanded) {
+                                        if (isUrdu) "کم دکھائیں" else if (isPashto) "لږ وښایاست" else "Show less"
+                                    } else {
+                                        if (isUrdu) "مزید دکھائیں" else if (isPashto) "نور وښایاست" else "Show more"
+                                    },
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Icon(
@@ -216,47 +271,56 @@ fun ProfileScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                        // Compact Row: Crops Grown Chips & Edit Profile Button side-by-side or tightly aligned
+                        // Compact Row: Crops Grown Chips & Edit Profile Button
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                farmer.mainCrops.take(3).forEach { crop ->
+                                items(farmer.mainCrops.take(4)) { crop ->
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
                                         color = MaterialTheme.colorScheme.secondaryContainer
                                     ) {
                                         Text(
                                             text = crop,
-                                            fontSize = 10.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }
                                 }
                             }
 
-                            // Compact Edit Profile Button
                             OutlinedButton(
                                 onClick = onEditProfileClick,
                                 modifier = Modifier
-                                    .height(34.dp)
+                                    .heightIn(min = 38.dp)
                                     .testTag("edit_profile_button"),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Icon(imageVector = Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(Strings.editProfile(appLanguage), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(
+                                    text = Strings.editProfile(appLanguage),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     } else {
@@ -283,15 +347,23 @@ fun ProfileScreen(
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "Welcome to Kisaan Book",
+                                text = if (isUrdu) "کسان بک میں خوش آمدید" else if (isPashto) "کِسان بُک ته ښه راغلاست" else "Welcome to Kisaan Book",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
+                                fontSize = 16.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Sign in to save posts, ask questions, and list products in the marketplace.",
+                                text = if (isUrdu) {
+                                    "پوسٹس محفوظ کرنے، سوالات پوچھنے اور منڈی میں اشیاء بیچنے کے لیے لاگ ان کریں۔"
+                                } else if (isPashto) {
+                                    "د پوسټونو ساتلو، پوښتنو کولو او په منډۍ کې د توکو خرڅولو لپاره ننوځئ."
+                                } else {
+                                    "Sign in to save posts, ask questions, and list products in the marketplace."
+                                },
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                             )
                             Spacer(modifier = Modifier.height(12.dp))
@@ -299,10 +371,16 @@ fun ProfileScreen(
                                 onClick = onAuthClick,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(46.dp),
+                                    .height(48.dp),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text(Strings.login(appLanguage), fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = Strings.login(appLanguage),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -310,7 +388,7 @@ fun ProfileScreen(
             }
         }
 
-        // Tabs Row: Posts, Questions, Saved
+        // Tabs Row: Posts, Questions, Saved (constant text style & color across all tabs)
         item {
             TabRow(
                 selectedTabIndex = selectedProfileTab,
@@ -320,19 +398,52 @@ fun ProfileScreen(
                 Tab(
                     selected = selectedProfileTab == 0,
                     onClick = { selectedProfileTab = 0 },
-                    text = { Text("${Strings.myPosts(appLanguage)} (${myPosts.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp) },
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                    text = {
+                        Text(
+                            text = "${Strings.myPosts(appLanguage)} (${myPosts.size})",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     icon = { Icon(Icons.Default.GridOn, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
                 Tab(
                     selected = selectedProfileTab == 1,
                     onClick = { selectedProfileTab = 1 },
-                    text = { Text("${Strings.myQuestions(appLanguage)} (${myQuestions.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp) },
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                    text = {
+                        Text(
+                            text = "${Strings.myQuestions(appLanguage)} (${myQuestions.size})",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     icon = { Icon(Icons.Default.QuestionAnswer, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
                 Tab(
                     selected = selectedProfileTab == 2,
                     onClick = { selectedProfileTab = 2 },
-                    text = { Text("${Strings.savedItems(appLanguage)} (${savedPosts.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp) },
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                    text = {
+                        Text(
+                            text = "${Strings.savedItems(appLanguage)} ($totalSavedCount)",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     icon = { Icon(Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
             }
@@ -343,13 +454,18 @@ fun ProfileScreen(
             0 -> {
                 if (myPosts.isEmpty()) {
                     item {
-                        EmptyProfileSection("You haven't posted any farm updates yet.")
+                        EmptyProfileSection(
+                            if (isUrdu) "آپ نے ابھی تک کوئی زرعی پوسٹ شیئر نہیں کی۔"
+                            else if (isPashto) "تاسو تر اوسه کوم کرنیز پوسټ نه دی شریک کړی."
+                            else "You haven't posted any farm updates yet."
+                        )
                     }
                 } else {
                     items(myPosts, key = { it.id }) { post ->
                         Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                             PostCard(
                                 post = post,
+                                appLanguage = appLanguage,
                                 onLikeClick = { onLikeClick(post.id) },
                                 onCommentClick = { onCommentClick(post) },
                                 onSaveClick = { onSaveClick(post.id) },
@@ -363,7 +479,11 @@ fun ProfileScreen(
             1 -> {
                 if (myQuestions.isEmpty()) {
                     item {
-                        EmptyProfileSection("No community questions submitted yet.")
+                        EmptyProfileSection(
+                            if (isUrdu) "ابھی تک کمیونٹی میں کوئی سوال نہیں پوچھا گیا۔"
+                            else if (isPashto) "تر اوسه په ټولنه کې کومه پوښتنه نه ده شوې."
+                            else "No community questions submitted yet."
+                        )
                     }
                 } else {
                     items(myQuestions, key = { it.id }) { q ->
@@ -373,17 +493,30 @@ fun ProfileScreen(
                                 .padding(horizontal = 16.dp, vertical = 6.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Text(q.title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(q.description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Crop: ${q.cropCategory}", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
-                                    Text("${q.answers.size} replies", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = if (isUrdu) "فصل: ${q.cropCategory}" else if (isPashto) "فصل: ${q.cropCategory}" else "Crop: ${q.cropCategory}",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = if (isUrdu) "${q.answers.size} جوابات" else if (isPashto) "${q.answers.size} ځوابونه" else "${q.answers.size} replies",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
                                 }
                             }
                         }
@@ -391,15 +524,50 @@ fun ProfileScreen(
                 }
             }
             2 -> {
-                if (savedPosts.isEmpty()) {
+                if (savedCommunityPosts.isEmpty() && savedPosts.isEmpty()) {
                     item {
-                        EmptyProfileSection("No saved posts. Tap the bookmark icon on any post to save it for reference.")
+                        EmptyProfileSection(
+                            if (isUrdu) "کوئی محفوظ پوسٹ نہیں ہے۔ بعد میں دیکھنے کے لیے کسی بھی پوسٹ پر بک مارک دبائیں۔"
+                            else if (isPashto) "کوم خوندي شوی پوسټ نشته. د ساتلو لپاره پر پوسټ د بُک مارک نښه کېکاږئ."
+                            else "No saved posts. Tap the bookmark icon on any post to save it for reference."
+                        )
                     }
                 } else {
-                    items(savedPosts, key = { it.id }) { post ->
+                    items(savedCommunityPosts, key = { "comm_${it.id}" }) { cPost ->
+                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            CommunityPostCard(
+                                post = cPost,
+                                appLanguage = appLanguage,
+                                onAuthorClick = { userProfileModal = cPost.author },
+                                onToggleLike = { onCommunityLikeClick(cPost.id) },
+                                onToggleSave = {
+                                    onCommunitySaveClick(cPost.id)
+                                    Toast.makeText(
+                                        context,
+                                        if (isUrdu) "محفوظ فہرست سے ہٹا دی گئی" else if (isPashto) "له خوندي شویو لرې شو" else "Removed from Saved",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                },
+                                onShareClick = {
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, "Kisaan Book Post by ${cPost.author.name}")
+                                        putExtra(Intent.EXTRA_TEXT, "${cPost.author.name} (${cPost.district}):\n${cPost.text}\n\n- Kisaan Book")
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, "Share"))
+                                },
+                                onAddComment = { text -> onCommunityAddComment(cPost.id, text) },
+                                onAddReply = { commentId, text -> onCommunityAddReply(cPost.id, commentId, text) },
+                                onToggleCommentLike = { commentId -> onCommunityCommentLike(cPost.id, commentId) },
+                                onToggleReplyLike = { commentId, replyId -> onCommunityReplyLike(cPost.id, commentId, replyId) }
+                            )
+                        }
+                    }
+                    items(savedPosts, key = { "post_${it.id}" }) { post ->
                         Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                             PostCard(
                                 post = post,
+                                appLanguage = appLanguage,
                                 onLikeClick = { onLikeClick(post.id) },
                                 onCommentClick = { onCommentClick(post) },
                                 onSaveClick = { onSaveClick(post.id) },
@@ -412,6 +580,14 @@ fun ProfileScreen(
             }
         }
     }
+
+    userProfileModal?.let { modalFarmer ->
+        FarmerProfileBottomSheet(
+            farmer = modalFarmer,
+            appLanguage = appLanguage,
+            onDismiss = { userProfileModal = null }
+        )
+    }
 }
 
 @Composable
@@ -421,12 +597,15 @@ private fun StatColumn(count: String, label: String) {
             text = count,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 17.sp,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
         )
         Text(
             text = label,
             fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -436,14 +615,14 @@ private fun EmptyProfileSection(message: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(40.dp),
+            .padding(32.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = message,
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            textAlign = TextAlign.Center
         )
     }
 }

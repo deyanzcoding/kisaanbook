@@ -23,12 +23,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.data.SampleData
+import com.example.localization.AppLanguage
 import com.example.model.Farmer
 import com.example.model.UserType
 
@@ -36,9 +38,12 @@ import com.example.model.UserType
 @Composable
 fun EditProfileDialog(
     farmer: Farmer,
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onDismiss: () -> Unit,
     onSave: (name: String, district: String, crops: String, bio: String, avatarUri: String?, userType: UserType) -> Unit
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
     var name by remember { mutableStateOf(farmer.name) }
     var district by remember { mutableStateOf(farmer.district) }
     var crops by remember { mutableStateOf(farmer.mainCrops.joinToString(", ")) }
@@ -65,23 +70,26 @@ fun EditProfileDialog(
                 .clip(RoundedCornerShape(20.dp)),
             color = MaterialTheme.colorScheme.surface
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp)
-            ) {
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
                 ) {
-                    Text(
-                        text = "Edit Farmer Profile",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    // Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = if (isUrdu) "پروفائل میں ترمیم کریں" else if (isPashto) "پروفایل سمول" else "Edit Profile",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
                     IconButton(onClick = onDismiss) {
                         Icon(imageVector = Icons.Default.Close, contentDescription = "Close")
                     }
@@ -143,32 +151,48 @@ fun EditProfileDialog(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Choose Photo from Gallery", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (isUrdu) "گیلری سے تصویر منتخب کریں" else if (isPashto) "له ګالري انځور وټاکئ" else "Choose Photo from Gallery",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Farmer Name") },
+                        label = { Text(if (isUrdu) "نام" else if (isPashto) "نوم" else "Full Name") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        singleLine = true
                     )
 
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "Select District",
+                            text = if (isUrdu) "ضلع منتخب کریں" else if (isPashto) "ولسوالي وټاکئ" else "Select District",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(SampleData.pakistaniDistricts) { dist ->
                                 val isSelected = district.contains(dist)
                                 FilterChip(
                                     selected = isSelected,
                                     onClick = { district = "$dist, Pakistan" },
-                                    label = { Text(dist) }
+                                    label = {
+                                        Text(
+                                            text = dist,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 )
                             }
                         }
@@ -177,26 +201,37 @@ fun EditProfileDialog(
                     // Profession / Account Type Selector
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "پیشہ یا اکاؤنٹ کی قسم (Account Profession)",
+                            text = if (isUrdu) "پیشہ یا اکاؤنٹ کی قسم" else if (isPashto) "دنده یا د ګڼون ډول" else "Account Profession",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             val professions = listOf(
-                                UserType.FARMER to "کسان",
-                                UserType.DEALER to "دوکاندار",
-                                UserType.EXPERT to "زرعی ماہر"
+                                UserType.FARMER to (if (isUrdu) "کسان" else if (isPashto) "بزګر" else "Farmer"),
+                                UserType.DEALER to (if (isUrdu) "دوکاندار" else if (isPashto) "دوکاندار" else "Dealer"),
+                                UserType.EXPERT to (if (isUrdu) "زرعی ماہر" else if (isPashto) "کرنیز ماهر" else "Expert")
                             )
                             professions.forEach { (type, label) ->
                                 FilterChip(
                                     selected = selectedUserType == type,
                                     onClick = { selectedUserType = type },
-                                    label = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = MaterialTheme.colorScheme.primary,
                                         selectedLabelColor = MaterialTheme.colorScheme.onPrimary
@@ -210,16 +245,17 @@ fun EditProfileDialog(
                     OutlinedTextField(
                         value = crops,
                         onValueChange = { crops = it },
-                        label = { Text("Main Crops (comma separated)") },
-                        placeholder = { Text("Wheat, Maize, Sugarcane") },
+                        label = { Text(if (isUrdu) "اہم فصلیں (کوما سے الگ کریں)" else if (isPashto) "مهم فصلونه" else "Main Crops (comma separated)") },
+                        placeholder = { Text(if (isUrdu) "گندم، مکئی، گنا" else if (isPashto) "غنم، جوار، ګني" else "Wheat, Maize, Sugarcane") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        singleLine = true
                     )
 
                     OutlinedTextField(
                         value = bio,
                         onValueChange = { bio = it },
-                        label = { Text("Short Biography & Experience") },
+                        label = { Text(if (isUrdu) "مختصر تعارف اور تجربہ" else if (isPashto) "لنډه پېژندنه او تجربه" else "Short Bio & Experience") },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(110.dp),
@@ -240,7 +276,13 @@ fun EditProfileDialog(
                         .testTag("save_profile_button"),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Save Changes", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(
+                        text = if (isUrdu) "تبدیلیاں محفوظ کریں" else if (isPashto) "بدلونونه خوندي کړئ" else "Save Changes",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

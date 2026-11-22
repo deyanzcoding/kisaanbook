@@ -1,21 +1,15 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.Spa
@@ -24,11 +18,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.localization.AppLanguage
 import com.example.model.FarmCrop
 import com.example.model.Farmer
 
@@ -37,10 +32,14 @@ import com.example.model.Farmer
 fun MyCropsScreen(
     crops: List<FarmCrop>,
     dealers: List<Farmer> = emptyList(),
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onAddCropClick: () -> Unit,
     onBackClick: () -> Unit,
     onContactDealer: (Farmer) -> Unit = {}
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
+
     var selectedCropId by remember(crops) {
         mutableStateOf(crops.firstOrNull()?.id)
     }
@@ -54,18 +53,39 @@ fun MyCropsScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("My Farm Crops Planner", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("فصلوں کی دیکھ بھال، کھاد اور ادویات کا شیڈول", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = if (isUrdu) "فصل پلانر" else if (isPashto) "د فصلونو پلان" else "Crop Planner",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isUrdu) "فصلوں کی دیکھ بھال، کھاد اور ادویات کا شیڈول"
+                            else if (isPashto) "د فصلونو پالنه، سرې او درملو مهالوېش"
+                            else "Crop care, fertilizer & medicine schedule",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = if (isUrdu) "واپس" else if (isPashto) "شاته" else "Back"
+                        )
                     }
                 },
                 actions = {
                     IconButton(onClick = onAddCropClick, modifier = Modifier.testTag("add_crop_appbar_button")) {
-                        Icon(Icons.Default.AddCircle, contentDescription = "Add Crop", tint = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            imageVector = Icons.Default.AddCircle,
+                            contentDescription = if (isUrdu) "نئی فصل" else if (isPashto) "نوی فصل" else "Add Crop",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             )
@@ -74,7 +94,14 @@ fun MyCropsScreen(
             ExtendedFloatingActionButton(
                 onClick = onAddCropClick,
                 icon = { Icon(Icons.Default.Add, null) },
-                text = { Text("Add Crop (نئی فصل)") },
+                text = {
+                    Text(
+                        text = if (isUrdu) "نئی فصل" else if (isPashto) "نوی فصل" else "Add Crop",
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("add_crop_fab")
@@ -92,13 +119,29 @@ fun MyCropsScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Outlined.Spa, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(12.dp))
-                    Text("No crops added yet", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Add your first crop to get customized weather tips, nutrient dosages, and spray timings.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Text(
+                        text = if (isUrdu) "ابھی کوئی فصل شامل نہیں کی گئی" else if (isPashto) "تر اوسه کوم فصل نه دی زیات شوی" else "No crops added yet",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = if (isUrdu) "موسمی مشورے، کھاد کی مقدار اور سپرے کے اوقات جاننے کے لیے اپنی پہلی فصل درج کریں۔"
+                        else if (isPashto) "د هوا مشورو، سرې اندازې او سپری وختونو لپاره خپل لومړی فصل ثبت کړئ."
+                        else "Add your first crop to get customized weather tips, nutrient dosages, and spray timings.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = onAddCropClick) {
+                    Button(onClick = onAddCropClick, modifier = Modifier.height(48.dp)) {
                         Icon(Icons.Default.Add, null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Create Crop")
+                        Text(
+                            text = if (isUrdu) "فصل بنائیں" else if (isPashto) "فصل جوړ کړئ" else "Create Crop",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -113,15 +156,24 @@ fun MyCropsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(crops, key = { it.id }) { crop ->
                         val isSelected = crop.id == selectedCrop?.id
+                        val chipCropTitle = if (isUrdu || isPashto) crop.cropNameUrdu.ifBlank { crop.cropName } else crop.cropName
+                        val areaUnit = if (isUrdu) "ایکڑ" else if (isPashto) "جریبه" else "Ac"
                         FilterChip(
                             selected = isSelected,
                             onClick = { selectedCropId = crop.id },
-                            label = { Text("${crop.cropName} (${crop.areaAcres} Ac)") },
+                            label = {
+                                Text(
+                                    text = "$chipCropTitle (${crop.areaAcres} $areaUnit)",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             leadingIcon = {
                                 Icon(Icons.Default.Eco, null, Modifier.size(15.dp))
                             },
@@ -137,12 +189,13 @@ fun MyCropsScreen(
 
                 // Selected Crop Full Details (Scrollable)
                 selectedCrop?.let { crop ->
+                    val displayCropName = if (isUrdu || isPashto) crop.cropNameUrdu.ifBlank { crop.cropName } else crop.cropName
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // Card 1: Overview & Growth Stage Tracker
                         Card(
@@ -153,30 +206,32 @@ fun MyCropsScreen(
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(end = 12.dp)
-                                    ) {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "${crop.cropName} (${crop.cropNameUrdu})",
+                                            text = displayCropName,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 18.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         Spacer(Modifier.height(2.dp))
                                         Text(
-                                            text = "اقسام: ${crop.variety} • ${crop.areaAcres} ایکڑ",
+                                            text = if (isUrdu) "قسم: ${crop.variety} • ${crop.areaAcres} ایکڑ"
+                                            else if (isPashto) "ډول: ${crop.variety} • ${crop.areaAcres} جریبه"
+                                            else "Variety: ${crop.variety} • ${crop.areaAcres} Acres",
                                             fontSize = 13.sp,
                                             color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
 
@@ -189,6 +244,9 @@ fun MyCropsScreen(
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
                                     }
@@ -197,21 +255,32 @@ fun MyCropsScreen(
                                 Spacer(Modifier.height(4.dp))
 
                                 // Duration Progress Bar
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Growth Progress: Day ${crop.daysElapsed} of ${crop.durationDays}",
+                                            text = if (isUrdu) "نشوونما: دن ${crop.daysElapsed} از ${crop.durationDays}"
+                                            else if (isPashto) "وده: ورځ ${crop.daysElapsed} له ${crop.durationDays}"
+                                            else "Growth: Day ${crop.daysElapsed} of ${crop.durationDays}",
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
                                         )
                                         Text(
-                                            text = "${crop.remainingDays} days to harvest",
+                                            text = if (isUrdu) "کٹائی میں ${crop.remainingDays} دن باقی"
+                                            else if (isPashto) "تر رېبلو ${crop.remainingDays} ورځې پاتې"
+                                            else "${crop.remainingDays} days to harvest",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
 
@@ -228,18 +297,29 @@ fun MyCropsScreen(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Location: ${crop.district}, ${crop.province}",
+                                        text = if (isUrdu) "مقام: ${crop.district}، ${crop.province}"
+                                        else if (isPashto) "ځای: ${crop.district}، ${crop.province}"
+                                        else "Location: ${crop.district}, ${crop.province}",
                                         fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = "Est. Yield: ${crop.estimatedYield}",
+                                        text = if (isUrdu) "متوقع پیداوار: ${crop.estimatedYield}"
+                                        else if (isPashto) "اټکل شوی حاصل: ${crop.estimatedYield}"
+                                        else "Est. Yield: ${crop.estimatedYield}",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -258,13 +338,22 @@ fun MyCropsScreen(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Outlined.Lightbulb, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Weather & Field Advisory Tips:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isUrdu) "موسم اور کھیت کے مشورے"
+                                        else if (isPashto) "د هوا او پټي مشورې"
+                                        else "Weather & Field Advisory Tips",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                                 crop.weatherTips.forEach { tip ->
                                     Row(verticalAlignment = Alignment.Top) {
                                         Text("• ", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                        Text(tip, fontSize = 12.sp, lineHeight = 18.sp)
+                                        Text(tip, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -279,32 +368,50 @@ fun MyCropsScreen(
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Science, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Nutrient & Mineral Requirements:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isUrdu) "کھاد اور ضروری منرلز کا شیڈول"
+                                        else if (isPashto) "د سرې او اړینو منرالونو مهالوېش"
+                                        else "Nutrient & Mineral Requirements",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
-                                Text("Timetable for fertilizers, zinc, and micronutrients:", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    text = if (isUrdu) "کھاد، زنک اور دیگر اجزاء ڈالنے کا درست وقت:"
+                                    else if (isPashto) "د سرې، زنک او نورو عناصرو ورکولو سم وخت:"
+                                    else "Timetable for fertilizers, zinc, and micronutrients:",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
 
                                 crop.nutrientsSchedule.forEach { nutrient ->
+                                    val nutrientTitle = if (isUrdu || isPashto) nutrient.nameUrdu.ifBlank { nutrient.name } else nutrient.name
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = "${nutrient.name} (${nutrient.nameUrdu})",
+                                                    text = nutrientTitle,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 13.sp,
-                                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
                                                 )
                                                 Surface(
                                                     shape = RoundedCornerShape(6.dp),
@@ -315,32 +422,43 @@ fun MyCropsScreen(
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        overflow = TextOverflow.Ellipsis,
                                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                                     )
                                                 }
                                             }
                                             Text(
-                                                text = "Stage: ${nutrient.stage} • Purpose: ${nutrient.purpose}",
+                                                text = if (isUrdu) "مرحلہ: ${nutrient.stage} • فائدہ: ${nutrient.purpose}"
+                                                else if (isPashto) "پړاو: ${nutrient.stage} • ګټه: ${nutrient.purpose}"
+                                                else "Stage: ${nutrient.stage} • Purpose: ${nutrient.purpose}",
                                                 fontSize = 11.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
 
-                                            // Quick dealer link button
                                             val matchedDealer = dealers.firstOrNull()
                                             if (matchedDealer != null) {
                                                 Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(top = 4.dp),
+                                                    modifier = Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.End
                                                 ) {
                                                     TextButton(
                                                         onClick = { onContactDealer(matchedDealer) },
-                                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                                     ) {
                                                         Icon(Icons.Default.Storefront, null, modifier = Modifier.size(14.dp))
                                                         Spacer(Modifier.width(4.dp))
-                                                        Text("Buy from ${matchedDealer.name}", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                        Text(
+                                                            text = if (isUrdu) "${matchedDealer.name} سے خریدیں"
+                                                            else if (isPashto) "له ${matchedDealer.name} څخه وپېرئ"
+                                                            else "Buy from ${matchedDealer.name}",
+                                                            fontSize = 11.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
                                                     }
                                                 }
                                             }
@@ -359,41 +477,65 @@ fun MyCropsScreen(
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Outlined.MedicalServices, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Agrochemical & Medicine Calendar:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isUrdu) "زرعی ادویات اور سپرے کیلنڈر"
+                                        else if (isPashto) "د درملو او سپری مهالوېش"
+                                        else "Agrochemical & Medicine Calendar",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
-                                Text("Preventive and curative sprays schedule:", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    text = if (isUrdu) "بیماریوں سے بچاؤ اور علاج کا سپرے شیڈول:"
+                                    else if (isPashto) "د ناروغیو مخنیوي او درملنې مهالوېش:"
+                                    else "Preventive and curative sprays schedule:",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
 
                                 crop.medicineSchedule.forEach { med ->
+                                    val medTitle = if (isUrdu || isPashto) med.diseaseOrPestUrdu.ifBlank { med.diseaseOrPest } else med.diseaseOrPest
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = "${med.diseaseOrPest} (${med.diseaseOrPestUrdu})",
+                                                    text = medTitle,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 13.sp
+                                                    fontSize = 13.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
                                                 )
                                                 Text(
                                                     text = med.timing,
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                             Text(
-                                                text = "Recommended: ${med.sprayName} • Dosage: ${med.dosage}",
+                                                text = if (isUrdu) "دوائی: ${med.sprayName} • مقدار: ${med.dosage}"
+                                                else if (isPashto) "درمل: ${med.sprayName} • اندازه: ${med.dosage}"
+                                                else "Recommended: ${med.sprayName} • Dosage: ${med.dosage}",
                                                 fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
@@ -401,18 +543,24 @@ fun MyCropsScreen(
                                             val matchedDealer = dealers.lastOrNull() ?: dealers.firstOrNull()
                                             if (matchedDealer != null) {
                                                 Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(top = 4.dp),
+                                                    modifier = Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.End
                                                 ) {
                                                     TextButton(
                                                         onClick = { onContactDealer(matchedDealer) },
-                                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                                     ) {
                                                         Icon(Icons.Default.Phone, null, modifier = Modifier.size(14.dp))
                                                         Spacer(Modifier.width(4.dp))
-                                                        Text("Call Dealer for ${med.sprayName}", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                        Text(
+                                                            text = if (isUrdu) "${med.sprayName} کے لیے رابطہ کریں"
+                                                            else if (isPashto) "د ${med.sprayName} لپاره اړیکه ونیسئ"
+                                                            else "Call Dealer for ${med.sprayName}",
+                                                            fontSize = 11.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
                                                     }
                                                 }
                                             }

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import com.example.localization.AppLanguage
 import com.example.model.Comment
 import com.example.model.CommunityPost
 import com.example.model.Farmer
@@ -45,9 +46,11 @@ import kotlinx.coroutines.delay
 fun CommunityScreen(
     communityPosts: List<CommunityPost>,
     selectedMediaFilter: String, // "All", "Text", "Voice", "By Picture"
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onMediaFilterSelect: (String) -> Unit,
     onCreatePostClick: () -> Unit,
     onToggleLike: (postId: String) -> Unit,
+    onToggleSave: (postId: String) -> Unit = {},
     onAddComment: (postId: String, text: String) -> Unit,
     onAddReply: (postId: String, commentId: String, text: String) -> Unit,
     onToggleCommentLike: (postId: String, commentId: String) -> Unit,
@@ -55,6 +58,8 @@ fun CommunityScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryChip by remember { mutableStateOf("All") }
     var userProfileModal by remember { mutableStateOf<Farmer?>(null) }
@@ -69,19 +74,19 @@ fun CommunityScreen(
     }
 
     val categoryChips = listOf(
-        "All" to "سب",
-        "Farmer problems" to "کسان مسائل",
-        "Zari mahir suggestions" to "زرعی ماہر مشورے",
-        "Seeds" to "بیج",
-        "Agrochemicals" to "ادویات",
-        "Others" to "دیگر"
+        "All" to if (isUrdu) "سب" else if (isPashto) "ټول" else "All",
+        "Farmer problems" to if (isUrdu) "کسان مسائل" else if (isPashto) "د بزګرانو ستونزې" else "Farmer Problems",
+        "Zari mahir suggestions" to if (isUrdu) "زرعی ماہر مشورے" else if (isPashto) "د کرنې پوهانو مشورې" else "Expert Advice",
+        "Seeds" to if (isUrdu) "بیج" else if (isPashto) "تخمونه" else "Seeds",
+        "Agrochemicals" to if (isUrdu) "ادویات" else if (isPashto) "درمل" else "Agrochemicals",
+        "Others" to if (isUrdu) "دیگر" else if (isPashto) "نور" else "Others"
     )
 
     val mediaChips = listOf(
-        "All" to "تمام پوسٹس",
-        "Text" to "صرف تحریر",
-        "Voice" to "صوتی پیغامات",
-        "By Picture" to "تصاویر والی"
+        "All" to if (isUrdu) "تمام پوسٹس" else if (isPashto) "ټول پوسټونه" else "All Posts",
+        "Text" to if (isUrdu) "صرف تحریر" else if (isPashto) "یوازې لیکنه" else "Text Only",
+        "Voice" to if (isUrdu) "صوتی پیغامات" else if (isPashto) "غږیز پیغامونه" else "Voice Notes",
+        "By Picture" to if (isUrdu) "تصاویر والی" else if (isPashto) "انځوریز" else "With Photos"
     )
 
     // Filtering posts
@@ -132,7 +137,7 @@ fun CommunityScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(
@@ -141,10 +146,13 @@ fun CommunityScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "کسان برادری (Farmer Community Q&A)",
+                                    text = if (isUrdu) "کسان برادری" else if (isPashto) "د بزګرانو ټولنه" else "Farmer Community",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
 
@@ -153,7 +161,13 @@ fun CommunityScreen(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text("سوال، کسان اکاؤنٹ یا مسئلہ تلاش کریں...") },
+                                placeholder = {
+                                    Text(
+                                        text = if (isUrdu) "سوال، کسان یا مسئلہ تلاش کریں..." else if (isPashto) "پوښتنه، بزګر یا ستونزه ولټوئ..." else "Search questions, farmers, or issues...",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 leadingIcon = {
                                     Icon(Icons.Default.Search, contentDescription = "Search")
                                 },
@@ -172,9 +186,8 @@ fun CommunityScreen(
 
                     // Sticky Filter Chips Row 1: Media Types (All, Text, Voice, By Picture)
                     LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(mediaChips) { (key, label) ->
@@ -182,7 +195,15 @@ fun CommunityScreen(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { onMediaFilterSelect(key) },
-                                label = { Text(label, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                                label = {
+                                    Text(
+                                        text = label,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 leadingIcon = {
                                     when (key) {
                                         "Voice" -> Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -198,9 +219,8 @@ fun CommunityScreen(
 
                     // Sticky Filter Chips Row 2: Categories
                     LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 2.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(categoryChips) { (key, label) ->
@@ -208,7 +228,14 @@ fun CommunityScreen(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { selectedCategoryChip = key },
-                                label = { Text(label) },
+                                label = {
+                                    Text(
+                                        text = label,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 shape = RoundedCornerShape(8.dp)
                             )
                         }
@@ -235,12 +262,12 @@ fun CommunityScreen(
                             modifier = Modifier.size(48.dp)
                         )
                         Text(
-                            text = "کوئی پوسٹ نہیں ملی",
+                            text = if (isUrdu) "کوئی پوسٹ نہیں ملی" else if (isPashto) "کوم پوسټ ونه موندل شو" else "No posts found",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "نئی پوسٹ بنانے کے لیے نیچے + کا بٹن دبائیں۔",
+                            text = if (isUrdu) "نئی پوسٹ بنانے کے لیے نیچے + کا بٹن دبائیں۔" else if (isPashto) "د نوي پوسټ لپاره لاندې + تڼۍ کېکاږئ." else "Tap the + button below to share a new post.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -250,14 +277,24 @@ fun CommunityScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(filteredPosts, key = { it.id }) { post ->
                         CommunityPostCard(
                             post = post,
+                            appLanguage = appLanguage,
                             onAuthorClick = { userProfileModal = post.author },
                             onToggleLike = { onToggleLike(post.id) },
+                            onToggleSave = {
+                                onToggleSave(post.id)
+                                val msg = if (!post.isSaved) {
+                                    if (isUrdu) "پوسٹ پروفائل میں محفوظ ہو گئی" else if (isPashto) "پوسټ پروفایل کې خوندي شو" else "Post saved to your Profile"
+                                } else {
+                                    if (isUrdu) "محفوظ فہرست سے ہٹا دی گئی" else if (isPashto) "له خوندي شویو لرې شو" else "Removed from Saved"
+                                }
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            },
                             onShareClick = {
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
@@ -298,6 +335,7 @@ fun CommunityScreen(
         userProfileModal?.let { farmer ->
             FarmerProfileBottomSheet(
                 farmer = farmer,
+                appLanguage = appLanguage,
                 onDismiss = { userProfileModal = null }
             )
         }
@@ -310,14 +348,18 @@ fun CommunityScreen(
 @Composable
 fun CommunityPostCard(
     post: CommunityPost,
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onAuthorClick: () -> Unit,
     onToggleLike: () -> Unit,
+    onToggleSave: () -> Unit = {},
     onShareClick: () -> Unit,
     onAddComment: (String) -> Unit,
     onAddReply: (commentId: String, text: String) -> Unit,
     onToggleCommentLike: (commentId: String) -> Unit,
     onToggleReplyLike: (commentId: String, replyId: String) -> Unit
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
     var isExpandedDescription by remember { mutableStateOf(false) }
     var isCommentsOpen by remember { mutableStateOf(false) }
     var newCommentText by remember { mutableStateOf("") }
@@ -327,9 +369,7 @@ fun CommunityPostCard(
     val displayName = if (rawName.length > 11) rawName.take(11) + "..." else rawName
 
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -340,7 +380,7 @@ fun CommunityPostCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header: DP, Truncated Name, Badge, Address, Timestamp
+            // Header: DP, Truncated Name, Badge, Address, Timestamp, Save Icon
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -350,8 +390,9 @@ fun CommunityPostCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
-                        .clickable { onAuthorClick() }
                         .weight(1f)
+                        .padding(end = 8.dp)
+                        .clickable { onAuthorClick() }
                 ) {
                     // Avatar
                     Surface(
@@ -363,35 +404,55 @@ fun CommunityPostCard(
                             Text(
                                 text = post.author.name.take(2).uppercase(),
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1
                             )
                         }
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Text(
                                 text = displayName,
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            // Badge
-                            UserBadge(userType = post.author.userType)
+                            UserBadge(userType = post.author.userType, appLanguage = appLanguage)
                         }
 
-                        // Address up-to-down effect + User Type
                         val typeLabel = when (post.author.userType) {
-                            UserType.FARMER -> "کسان (Farmer)"
-                            UserType.EXPERT -> "زرعی ماہر (Zari Mahir)"
-                            UserType.DEALER -> "دوکاندار (Dokandar)"
+                            UserType.FARMER -> if (isUrdu) "کسان" else if (isPashto) "بزګر" else "Farmer"
+                            UserType.EXPERT -> if (isUrdu) "زرعی ماہر" else if (isPashto) "د کرنې پوه" else "Agri Expert"
+                            UserType.DEALER -> if (isUrdu) "دوکاندار" else if (isPashto) "دوکاندار" else "Dealer"
                         }
                         Text(
                             text = "${post.district} • $typeLabel • ${post.timestamp}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+
+                IconButton(
+                    onClick = onToggleSave,
+                    modifier = Modifier.testTag("community_save_btn_${post.id}")
+                ) {
+                    Icon(
+                        imageVector = if (post.isSaved) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
+                        contentDescription = if (post.isSaved) "Saved" else "Save Post",
+                        tint = if (post.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -407,10 +468,15 @@ fun CommunityPostCard(
                     )
                     if (post.text.length > 80) {
                         Text(
-                            text = if (isExpandedDescription) "کم دکھائیں (Show less)" else "مزید دکھائیں (Show more)",
+                            text = if (isExpandedDescription) {
+                                if (isUrdu) "کم دکھائیں" else if (isPashto) "لږ ښودل" else "Show less"
+                            } else {
+                                if (isUrdu) "مزید دکھائیں" else if (isPashto) "نور ښودل" else "Show more"
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
                             modifier = Modifier
                                 .clickable { isExpandedDescription = !isExpandedDescription }
                                 .padding(top = 4.dp)
@@ -422,11 +488,12 @@ fun CommunityPostCard(
             // Prominent Voice Player if post has voice
             if (post.hasVoice) {
                 VoicePlayerBar(
-                    durationSeconds = post.voiceDurationSeconds.coerceAtLeast(15)
+                    durationSeconds = post.voiceDurationSeconds.coerceAtLeast(15),
+                    appLanguage = appLanguage
                 )
             }
 
-            // Compact Media Container (Height = 200dp with 12dp rounded corners)
+            // Compact Media Container
             if (post.hasPicture) {
                 Box(
                     modifier = Modifier
@@ -453,16 +520,18 @@ fun CommunityPostCard(
                 }
             }
 
-            // Action Buttons: Like, Comment, Share
+            // Action Buttons: Like, Comment, Save, Share
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Like Button
                 TextButton(
                     onClick = onToggleLike,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = if (post.isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -470,42 +539,102 @@ fun CommunityPostCard(
                     Icon(
                         imageVector = if (post.isLiked) Icons.Default.ThumbUp else Icons.Outlined.ThumbUp,
                         contentDescription = "Like",
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (post.likeCount > 0) "${post.likeCount} پسند" else "پسند"
+                        text = if (isUrdu) {
+                            if (post.likeCount > 0) "${post.likeCount} پسند" else "پسند"
+                        } else if (isPashto) {
+                            if (post.likeCount > 0) "${post.likeCount} خوښ" else "خوښول"
+                        } else {
+                            if (post.likeCount > 0) "${post.likeCount}" else "Like"
+                        },
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 // Comment Button
                 TextButton(
                     onClick = { isCommentsOpen = !isCommentsOpen },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ChatBubbleOutline,
                         contentDescription = "Comments",
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (post.comments.isNotEmpty()) "${post.comments.size} تبصرے" else "تبصرہ کریں"
+                        text = if (isUrdu) {
+                            if (post.comments.isNotEmpty()) "${post.comments.size} تبصرے" else "تبصرہ"
+                        } else if (isPashto) {
+                            if (post.comments.isNotEmpty()) "${post.comments.size} نظرونه" else "نظر"
+                        } else {
+                            if (post.comments.isNotEmpty()) "${post.comments.size}" else "Comment"
+                        },
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                // Share Button (WhatsApp / Other)
+                // Save Button
+                TextButton(
+                    onClick = onToggleSave,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = if (post.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
+                    Icon(
+                        imageVector = if (post.isSaved) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
+                        contentDescription = "Save",
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (isUrdu) {
+                            if (post.isSaved) "محفوظ" else "محفوظ"
+                        } else if (isPashto) {
+                            "ساتل"
+                        } else {
+                            if (post.isSaved) "Saved" else "Save"
+                        },
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Share Button
                 TextButton(
                     onClick = onShareClick,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Share,
                         contentDescription = "Share",
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("شیئر")
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (isUrdu) "شیئر" else if (isPashto) "شریکول" else "Share",
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -528,7 +657,14 @@ fun CommunityPostCard(
                         OutlinedTextField(
                             value = newCommentText,
                             onValueChange = { newCommentText = it },
-                            placeholder = { Text("اپنا جواب یا رائے تحریر کریں...", fontSize = 13.sp) },
+                            placeholder = {
+                                Text(
+                                    text = if (isUrdu) "اپنا جواب تحریر کریں..." else if (isPashto) "خپل نظر ولیکئ..." else "Write a comment...",
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(20.dp),
                             singleLine = true
@@ -550,10 +686,10 @@ fun CommunityPostCard(
                         }
                     }
 
-                    // Comments List with proper 16dp outer padding, Modifier.weight(1f) to prevent collapsing
                     post.comments.forEach { comment ->
                         CommentItem(
                             comment = comment,
+                            appLanguage = appLanguage,
                             onLike = { onToggleCommentLike(comment.id) },
                             onReply = { replyText -> onAddReply(comment.id, replyText) },
                             onToggleReplyLike = { replyId -> onToggleReplyLike(comment.id, replyId) }
@@ -572,7 +708,12 @@ fun CommunityPostCard(
  * - Store icon for Dokandar (Dealers)
  */
 @Composable
-fun UserBadge(userType: UserType) {
+fun UserBadge(
+    userType: UserType,
+    appLanguage: AppLanguage = AppLanguage.URDU
+) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
     when (userType) {
         UserType.FARMER -> {
             Surface(
@@ -582,20 +723,22 @@ fun UserBadge(userType: UserType) {
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Eco,
-                        contentDescription = "Farmer Leaf Badge",
+                        contentDescription = "Farmer Badge",
                         tint = Color(0xFF2E7D32),
-                        modifier = Modifier.size(13.dp)
+                        modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = "کسان",
+                        text = if (isUrdu) "کسان" else if (isPashto) "بزګر" else "Farmer",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2E7D32)
+                        color = Color(0xFF2E7D32),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -608,20 +751,22 @@ fun UserBadge(userType: UserType) {
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Verified,
-                        contentDescription = "Expert Gold Tick",
+                        contentDescription = "Expert Badge",
                         tint = Color(0xFFF57F17),
-                        modifier = Modifier.size(13.dp)
+                        modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = "زرعی ماہر",
+                        text = if (isUrdu) "زرعی ماہر" else if (isPashto) "د کرنې پوه" else "Expert",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFF57F17)
+                        color = Color(0xFFF57F17),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -634,20 +779,22 @@ fun UserBadge(userType: UserType) {
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Storefront,
-                        contentDescription = "Dealer Store Icon",
+                        contentDescription = "Dealer Badge",
                         tint = Color(0xFF0288D1),
-                        modifier = Modifier.size(13.dp)
+                        modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = "دوکاندار",
+                        text = if (isUrdu) "دوکاندار" else if (isPashto) "دوکاندار" else "Dealer",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0288D1)
+                        color = Color(0xFF0288D1),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -659,7 +806,12 @@ fun UserBadge(userType: UserType) {
  * Responsive Voice Player Bar with Play/Pause and Animated progress
  */
 @Composable
-fun VoicePlayerBar(durationSeconds: Int) {
+fun VoicePlayerBar(
+    durationSeconds: Int,
+    appLanguage: AppLanguage = AppLanguage.URDU
+) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
     var isPlaying by remember { mutableStateOf(false) }
     var progressSeconds by remember { mutableStateOf(0) }
 
@@ -684,7 +836,7 @@ fun VoicePlayerBar(durationSeconds: Int) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -709,18 +861,24 @@ fun VoicePlayerBar(durationSeconds: Int) {
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "صوتی پیغام (Voice Message)",
+                        text = if (isUrdu) "صوتی پیغام" else if (isPashto) "غږیز پیغام" else "Voice Note",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
                     Text(
                         text = String.format("%02d:%02d / %02d:%02d", progressSeconds / 60, progressSeconds % 60, durationSeconds / 60, durationSeconds % 60),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
@@ -740,15 +898,17 @@ fun VoicePlayerBar(durationSeconds: Int) {
 
 /**
  * Comment & Reply hierarchy item
- * Implements Modifier.weight(1f) to prevent buttons collapsing
  */
 @Composable
 fun CommentItem(
     comment: Comment,
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onLike: () -> Unit,
     onReply: (String) -> Unit,
     onToggleReplyLike: (String) -> Unit
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
     var showReplyInput by remember { mutableStateOf(false) }
     var replyText by remember { mutableStateOf("") }
 
@@ -777,24 +937,30 @@ fun CommentItem(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = comment.authorName,
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
-                        UserBadge(userType = comment.authorType)
+                        UserBadge(userType = comment.authorType, appLanguage = appLanguage)
                     }
                     Text(
                         text = comment.timestamp,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
-                // Comment Content with weight(1f) pattern so buttons don't push off screen
+                // Comment Content
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -803,27 +969,31 @@ fun CommentItem(
                     Text(
                         text = comment.text,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
 
-                    // Action buttons
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val likeText = if (isUrdu) "پسند" else if (isPashto) "خوښ" else "Like"
                         Text(
-                            text = if (comment.likeCount > 0) "پسند (${comment.likeCount})" else "پسند",
+                            text = if (comment.likeCount > 0) "$likeText (${comment.likeCount})" else likeText,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (comment.isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.clickable { onLike() }
                         )
 
                         Text(
-                            text = "جواب دیں",
+                            text = if (isUrdu) "جواب" else if (isPashto) "ځواب" else "Reply",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.clickable { showReplyInput = !showReplyInput }
                         )
                     }
@@ -843,7 +1013,14 @@ fun CommentItem(
                 OutlinedTextField(
                     value = replyText,
                     onValueChange = { replyText = it },
-                    placeholder = { Text("جواب تحریر کریں...", fontSize = 12.sp) },
+                    placeholder = {
+                        Text(
+                            text = if (isUrdu) "جواب تحریر کریں..." else if (isPashto) "ځواب ولیکئ..." else "Write a reply...",
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
                     singleLine = true
@@ -889,20 +1066,26 @@ fun CommentItem(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
                                         text = reply.authorName,
                                         style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
-                                    UserBadge(userType = reply.authorType)
+                                    UserBadge(userType = reply.authorType, appLanguage = appLanguage)
                                 }
                                 Text(
                                     text = reply.timestamp,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
 
@@ -914,14 +1097,17 @@ fun CommentItem(
                                 Text(
                                     text = reply.text,
                                     style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                                 )
 
+                                val replyLikeLabel = if (isUrdu) "پسند" else if (isPashto) "خوښ" else "Like"
                                 Text(
-                                    text = if (reply.likeCount > 0) "پسند (${reply.likeCount})" else "پسند",
+                                    text = if (reply.likeCount > 0) "$replyLikeLabel (${reply.likeCount})" else replyLikeLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (reply.isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     modifier = Modifier.clickable { onToggleReplyLike(reply.id) }
                                 )
                             }
@@ -940,8 +1126,11 @@ fun CommentItem(
 @Composable
 fun FarmerProfileBottomSheet(
     farmer: Farmer,
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onDismiss: () -> Unit
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -975,24 +1164,30 @@ fun FarmerProfileBottomSheet(
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
                         text = farmer.name,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    UserBadge(userType = farmer.userType)
+                    UserBadge(userType = farmer.userType, appLanguage = appLanguage)
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "${farmer.district} • ${farmer.experienceYears} سالہ تجربہ",
+                    text = "${farmer.district} • " + if (isUrdu) "${farmer.experienceYears} سالہ تجربہ" else if (isPashto) "${farmer.experienceYears} کلنه تجربه" else "${farmer.experienceYears} years experience",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            // Stats Row: Posts, Followers, Following
+            // Stats Row
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -1006,18 +1201,18 @@ fun FarmerProfileBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(farmer.postsCount.toString(), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("پوسٹس", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(farmer.postsCount.toString(), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+                        Text(if (isUrdu) "پوسٹس" else if (isPashto) "پوسټونه" else "Posts", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                     Box(modifier = Modifier.height(24.dp).width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(farmer.followersCount.toString(), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("فالوورز", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(farmer.followersCount.toString(), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+                        Text(if (isUrdu) "فالوورز" else if (isPashto) "تعقیبوونکي" else "Followers", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                     Box(modifier = Modifier.height(24.dp).width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(farmer.followingCount.toString(), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("فالوونگ", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(farmer.followingCount.toString(), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+                        Text(if (isUrdu) "فالوونگ" else if (isPashto) "تعقیب شوي" else "Following", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                 }
             }
@@ -1040,16 +1235,20 @@ fun FarmerProfileBottomSheet(
             }
 
             if (farmer.mainCrops.isNotEmpty()) {
-                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("اہم فصلیں و مہارت:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (isUrdu) "اہم فصلیں و مہارت:" else if (isPashto) "مهم فصلونه او مهارت:" else "Main Crops & Expertise:",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        farmer.mainCrops.forEach { crop ->
+                        items(farmer.mainCrops) { crop ->
                             SuggestionChip(
                                 onClick = {},
-                                label = { Text(crop, fontSize = 11.sp) }
+                                label = { Text(crop, fontSize = 11.sp, maxLines = 1, softWrap = false) }
                             )
                         }
                     }
@@ -1062,10 +1261,14 @@ fun FarmerProfileBottomSheet(
                 onClick = onDismiss,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp),
+                    .height(48.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("بند کریں", fontWeight = FontWeight.Bold)
+                Text(
+                    text = if (isUrdu) "بند کریں" else if (isPashto) "بند کړئ" else "Close",
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))

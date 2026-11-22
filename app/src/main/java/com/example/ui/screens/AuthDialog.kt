@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -75,18 +76,26 @@ fun AuthDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (isLoginMode) Strings.login(currentLanguage) else Strings.signup(currentLanguage),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Kisaan Book • کسان بک",
+                            text = when (currentLanguage) {
+                                AppLanguage.URDU -> "کسان بک"
+                                AppLanguage.PASHTO -> "کسان بُک"
+                                AppLanguage.ENGLISH -> "Kisaan Book"
+                            },
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     IconButton(onClick = onDismiss) {
@@ -225,7 +234,16 @@ fun AuthDialog(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Instant Login as Demo Farmer (Rashid Ali)", fontSize = 12.sp)
+                        Text(
+                            text = when (currentLanguage) {
+                                AppLanguage.URDU -> "ڈیمو کسان کے طور پر لاگ ان کریں"
+                                AppLanguage.PASHTO -> "د ډیمو بزګر په توګه ننوتل"
+                                AppLanguage.ENGLISH -> "Instant Login as Demo Farmer"
+                            },
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
@@ -233,7 +251,16 @@ fun AuthDialog(
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
-                    Text("Continue as Guest / بعد میں کریں", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = when (currentLanguage) {
+                            AppLanguage.URDU -> "مہمان کے طور پر جاری رکھیں"
+                            AppLanguage.PASHTO -> "د میلمه په توګه دوام ورکړئ"
+                            AppLanguage.ENGLISH -> "Continue as Guest"
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -255,14 +282,17 @@ private fun TabButton(
             .clickable { onClick() }
     ) {
         Box(
-            modifier = Modifier.padding(vertical = 10.dp),
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = title,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 fontSize = 13.sp,
-                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

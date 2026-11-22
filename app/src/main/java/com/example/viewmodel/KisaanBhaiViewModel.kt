@@ -845,6 +845,16 @@ class KisaanBhaiViewModel : ViewModel() {
         }
     }
 
+    fun toggleCommunityPostSave(postId: String) {
+        _communityPosts.update { list ->
+            list.map { post ->
+                if (post.id == postId) {
+                    post.copy(isSaved = !post.isSaved)
+                } else post
+            }
+        }
+    }
+
     fun addCommunityComment(postId: String, text: String) {
         if (text.isBlank()) return
         val newComment = Comment(

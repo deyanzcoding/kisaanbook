@@ -15,7 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
@@ -26,9 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.localization.AppLanguage
 import com.example.model.CalendarType
 import com.example.model.MonthInfo
 import com.example.model.Province
@@ -108,7 +110,6 @@ fun fetchLocation(context: Context, onResult: (Double, Double) -> Unit) {
                 }
             }
     } catch (_: Exception) {
-        // Fallback for emulator without Google Play Services
     }
 }
 
@@ -117,14 +118,18 @@ fun fetchLocation(context: Context, onResult: (Double, Double) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onBackClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
+
     var selectedType by remember { mutableStateOf(CalendarType.GREGORIAN) }
     var selectedMonth by remember { mutableStateOf<MonthInfo?>(null) }
     var province by remember { mutableStateOf(Province.KP) }
     var searchQuery by remember { mutableStateOf("") }
-    var locationStatus by remember { mutableStateOf("Location: Khyber Pakhtunkhwa") }
+    var locationReady by remember { mutableStateOf(true) }
 
     val today = remember { LocalDate.now() }
     val currentMonthId = today.monthValue
@@ -136,10 +141,10 @@ fun CalendarScreen(
             permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true) {
             fetchLocation(context) { lat, lon ->
                 province = detectProvince(lat, lon)
-                locationStatus = "Location: ${province.displayName}"
+                locationReady = true
             }
         } else {
-            locationStatus = "Location: Khyber Pakhtunkhwa (Default)"
+            locationReady = false
         }
     }
 
@@ -149,7 +154,7 @@ fun CalendarScreen(
         if (fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED) {
             fetchLocation(context) { lat, lon ->
                 province = detectProvince(lat, lon)
-                locationStatus = "Location: ${province.displayName}"
+                locationReady = true
             }
         } else {
             permissionLauncher.launch(
@@ -159,6 +164,13 @@ fun CalendarScreen(
                 )
             )
         }
+    }
+
+    val locationPrefix = if (isUrdu) "مقام:" else if (isPashto) "ځای:" else "Location:"
+    val locationStatusText = if (locationReady) {
+        "$locationPrefix ${province.displayName}"
+    } else {
+        if (isUrdu) "$locationPrefix خیبر پختونخوا" else if (isPashto) "$locationPrefix خیبر پښتونخوا" else "$locationPrefix Khyber Pakhtunkhwa"
     }
 
     val filteredMonths = if (searchQuery.isBlank()) {
@@ -178,23 +190,40 @@ fun CalendarScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CalendarMonth, null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
-                        Text("Pakistan Crop Calendar", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(
+                            text = if (isUrdu) "پاکستان فصل کیلنڈر" else if (isPashto) "د پاکستان د فصلونو جنتري" else "Pakistan Crop Calendar",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = if (isUrdu) "واپس" else if (isPashto) "شاته" else "Back"
+                        )
                     }
                 },
                 actions = {
                     var expanded by remember { mutableStateOf(false) }
                     TextButton(onClick = { expanded = true }) {
-                        Text(selectedType.title, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = selectedType.title,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         CalendarType.values().forEach { type ->
                             DropdownMenuItem(
-                                text = { Text(type.title) },
+                                text = { Text(type.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 onClick = {
                                     selectedType = type
                                     expanded = false
@@ -210,7 +239,7 @@ fun CalendarScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .padding(14.dp)
+                .padding(16.dp)
         ) {
             // Location status badge
             Surface(
@@ -218,7 +247,7 @@ fun CalendarScreen(
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 10.dp)
+                    .padding(bottom = 8.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -232,10 +261,13 @@ fun CalendarScreen(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = locationStatus,
+                        text = locationStatusText,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -245,7 +277,15 @@ fun CalendarScreen(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search crop (wheat, cotton, spinach, rice...)") },
+                placeholder = {
+                    Text(
+                        text = if (isUrdu) "فصل تلاش کریں (گندم، کپاس، چاول...)"
+                        else if (isPashto) "فصل ولټوئ (غنم، پنبه، وريجې...)"
+                        else "Search crop (wheat, cotton, spinach, rice...)",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 shape = RoundedCornerShape(24.dp),
                 singleLine = true
@@ -255,9 +295,13 @@ fun CalendarScreen(
 
             if (searchQuery.isNotBlank()) {
                 Text(
-                    text = "Showing months related to \"$searchQuery\":",
+                    text = if (isUrdu) "\"$searchQuery\" سے متعلق مہینے:"
+                    else if (isPashto) "د \"$searchQuery\" اړوند میاشتې:"
+                    else "Showing months related to \"$searchQuery\":",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
@@ -265,8 +309,8 @@ fun CalendarScreen(
             // Month grid
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 items(filteredMonths, key = { it.id }) { month ->
@@ -274,6 +318,7 @@ fun CalendarScreen(
                         month = month,
                         displayName = getDisplayName(month, selectedType),
                         isCurrent = month.id == currentMonthId,
+                        currentMonthLabel = if (isUrdu) "موجودہ مہینہ" else if (isPashto) "اوسنۍ میاشت" else "Current Month",
                         onClick = { selectedMonth = month }
                     )
                 }
@@ -291,7 +336,9 @@ fun CalendarScreen(
                     Text(
                         text = "${month.gregorianName} (${month.hijriName}) • ${province.displayName}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             },
@@ -303,7 +350,9 @@ fun CalendarScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Recommended Activities & Sowing Crops:",
+                        text = if (isUrdu) "اس مہینے کی اہم فصلیں اور کاشت:"
+                        else if (isPashto) "د دې میاشتې مهم فصلونه او کرکیله:"
+                        else "Recommended Activities & Sowing Crops:",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
@@ -336,7 +385,9 @@ fun CalendarScreen(
 
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Farmer Advisory: Always check current soil moisture and frost forecasts with local Agriculture Extension officers before sowing.",
+                        text = if (isUrdu) "زرعی مشورہ: بوائی سے پہلے زمین کی نمی اور موسمی پیشگوئی ضرور چیک کریں۔"
+                        else if (isPashto) "کرنیزه مشوره: له کرلو مخکې د خاورې لندبل او د هوا وړاندوینه وګورئ."
+                        else "Farmer Advisory: Always check current soil moisture and frost forecasts with local Agriculture Extension officers before sowing.",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 16.sp
@@ -345,7 +396,7 @@ fun CalendarScreen(
             },
             confirmButton = {
                 TextButton(onClick = { selectedMonth = null }) {
-                    Text("Close")
+                    Text(if (isUrdu) "بند کریں" else if (isPashto) "بندول" else "Close")
                 }
             }
         )
@@ -357,6 +408,7 @@ fun MonthCard(
     month: MonthInfo,
     displayName: String,
     isCurrent: Boolean,
+    currentMonthLabel: String = "Current Month",
     onClick: () -> Unit
 ) {
     Card(
@@ -382,10 +434,12 @@ fun MonthCard(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (isCurrent) {
                     Text(
-                        text = "Current Month",
+                        text = currentMonthLabel,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(2.dp))
                 }
@@ -394,7 +448,9 @@ fun MonthCard(
                     textAlign = TextAlign.Center,
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 13.sp,
-                    lineHeight = 18.sp
+                    lineHeight = 18.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

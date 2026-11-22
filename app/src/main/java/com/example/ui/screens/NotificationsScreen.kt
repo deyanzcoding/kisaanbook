@@ -20,8 +20,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.localization.AppLanguage
+import com.example.localization.Strings
 import com.example.model.NotificationItem
 import com.example.model.NotificationType
 
@@ -37,11 +40,15 @@ enum class CommunitySubFilter {
 @Composable
 fun NotificationsScreen(
     notifications: List<NotificationItem>,
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onBackClick: () -> Unit,
     onNotificationClick: (NotificationItem) -> Unit,
     onMarkAllRead: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
+
     var selectedCategory by remember { mutableStateOf(NotifCategoryFilter.ALL) }
     var selectedCommunitySub by remember { mutableStateOf(CommunitySubFilter.ALL) }
 
@@ -81,31 +88,40 @@ fun NotificationsScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
                         IconButton(
                             onClick = onBackClick,
                             modifier = Modifier.testTag("notifications_back_button")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = if (isUrdu) "واپس" else if (isPashto) "شاته" else "Back",
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Column {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "اطلاعات اور پیغامات",
+                                text = if (isUrdu) "اطلاعات اور پیغامات" else if (isPashto) "خبرتیاوې او پیغامونه" else "Alerts & Messages",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "فصل، کمیونٹی اور مارکیٹ کے الرٹس",
+                                text = if (isUrdu) "فصل، کمیونٹی اور مارکیٹ کے الرٹس"
+                                else if (isPashto) "د فصل، ټولنې او منډۍ خبرتیاوې"
+                                else "Crop, community & market alerts",
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -114,7 +130,14 @@ fun NotificationsScreen(
                         onClick = onMarkAllRead,
                         modifier = Modifier.testTag("mark_all_read_button")
                     ) {
-                        Text("سب پڑھیں", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            text = Strings.markAllRead(appLanguage),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
@@ -122,14 +145,21 @@ fun NotificationsScreen(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item {
                         FilterChip(
                             selected = selectedCategory == NotifCategoryFilter.ALL,
                             onClick = { selectedCategory = NotifCategoryFilter.ALL },
-                            label = { Text("تمام") },
+                            label = {
+                                Text(
+                                    text = if (isUrdu) "تمام" else if (isPashto) "ټول" else "All",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary
@@ -140,7 +170,14 @@ fun NotificationsScreen(
                         FilterChip(
                             selected = selectedCategory == NotifCategoryFilter.COMMUNITY,
                             onClick = { selectedCategory = NotifCategoryFilter.COMMUNITY },
-                            label = { Text("کمیونٹی") },
+                            label = {
+                                Text(
+                                    text = Strings.tabCommunity(appLanguage),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             leadingIcon = { Icon(Icons.Default.Forum, null, Modifier.size(16.dp)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -152,7 +189,14 @@ fun NotificationsScreen(
                         FilterChip(
                             selected = selectedCategory == NotifCategoryFilter.MARKET,
                             onClick = { selectedCategory = NotifCategoryFilter.MARKET },
-                            label = { Text("مارکیٹ") },
+                            label = {
+                                Text(
+                                    text = Strings.tabMarket(appLanguage),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             leadingIcon = { Icon(Icons.Default.Storefront, null, Modifier.size(16.dp)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -164,7 +208,14 @@ fun NotificationsScreen(
                         FilterChip(
                             selected = selectedCategory == NotifCategoryFilter.SYSTEM,
                             onClick = { selectedCategory = NotifCategoryFilter.SYSTEM },
-                            label = { Text("موبائل / سسٹم") },
+                            label = {
+                                Text(
+                                    text = if (isUrdu) "موبائل و سسٹم" else if (isPashto) "موبایل او غونډال" else "System",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             leadingIcon = { Icon(Icons.Default.Notifications, null, Modifier.size(16.dp)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -179,13 +230,20 @@ fun NotificationsScreen(
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         item {
                             SuggestionChip(
                                 onClick = { selectedCommunitySub = CommunitySubFilter.ALL },
-                                label = { Text("سبھی", fontSize = 11.sp) },
+                                label = {
+                                    Text(
+                                        text = if (isUrdu) "سبھی" else if (isPashto) "ټول" else "All",
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                },
                                 colors = SuggestionChipDefaults.suggestionChipColors(
                                     containerColor = if (selectedCommunitySub == CommunitySubFilter.ALL)
                                         MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
@@ -195,7 +253,14 @@ fun NotificationsScreen(
                         item {
                             SuggestionChip(
                                 onClick = { selectedCommunitySub = CommunitySubFilter.LIKES },
-                                label = { Text("پسند (Likes)", fontSize = 11.sp) },
+                                label = {
+                                    Text(
+                                        text = if (isUrdu) "پسند" else if (isPashto) "خوښې" else "Likes",
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                },
                                 icon = { Icon(Icons.Default.Favorite, null, tint = Color(0xFFD32F2F), modifier = Modifier.size(14.dp)) },
                                 colors = SuggestionChipDefaults.suggestionChipColors(
                                     containerColor = if (selectedCommunitySub == CommunitySubFilter.LIKES)
@@ -206,7 +271,14 @@ fun NotificationsScreen(
                         item {
                             SuggestionChip(
                                 onClick = { selectedCommunitySub = CommunitySubFilter.COMMENTS },
-                                label = { Text("تبصرے (Comments)", fontSize = 11.sp) },
+                                label = {
+                                    Text(
+                                        text = if (isUrdu) "تبصرے" else if (isPashto) "نظرونه" else "Comments",
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                },
                                 icon = { Icon(Icons.Default.ChatBubble, null, tint = Color(0xFF1565C0), modifier = Modifier.size(14.dp)) },
                                 colors = SuggestionChipDefaults.suggestionChipColors(
                                     containerColor = if (selectedCommunitySub == CommunitySubFilter.COMMENTS)
@@ -217,7 +289,14 @@ fun NotificationsScreen(
                         item {
                             SuggestionChip(
                                 onClick = { selectedCommunitySub = CommunitySubFilter.SHARES },
-                                label = { Text("شیئر (Shares)", fontSize = 11.sp) },
+                                label = {
+                                    Text(
+                                        text = if (isUrdu) "شیئرز" else if (isPashto) "شریکول" else "Shares",
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                },
                                 icon = { Icon(Icons.Default.Share, null, tint = Color(0xFF2E7D32), modifier = Modifier.size(14.dp)) },
                                 colors = SuggestionChipDefaults.suggestionChipColors(
                                     containerColor = if (selectedCommunitySub == CommunitySubFilter.SHARES)
@@ -239,14 +318,14 @@ fun NotificationsScreen(
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (filteredNotifications.isEmpty()) {
                 item {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(40.dp),
+                            .padding(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -258,7 +337,9 @@ fun NotificationsScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = "کوئی نیا الرٹ نہیں ہے",
+                                text = if (isUrdu) "کوئی نیا الرٹ نہیں ہے"
+                                else if (isPashto) "کومه نوې خبرتیا نشته"
+                                else "No notifications yet",
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -269,6 +350,7 @@ fun NotificationsScreen(
                 items(filteredNotifications, key = { it.id }) { item ->
                     NotificationCard(
                         item = item,
+                        appLanguage = appLanguage,
                         onClick = { onNotificationClick(item) }
                     )
                 }
@@ -280,8 +362,12 @@ fun NotificationsScreen(
 @Composable
 fun NotificationCard(
     item: NotificationItem,
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onClick: () -> Unit
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
+
     val icon: ImageVector = when (item.type) {
         NotificationType.LIKE -> Icons.Default.Favorite
         NotificationType.COMMENT, NotificationType.REPLY -> Icons.Default.ChatBubble
@@ -341,7 +427,9 @@ fun NotificationCard(
                     text = item.title,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -353,14 +441,17 @@ fun NotificationCard(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = item.timestamp,
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
 
                     Surface(
@@ -368,10 +459,17 @@ fun NotificationCard(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                     ) {
                         Text(
-                            text = if (item.category == "MARKET") "مارکیٹ" else if (item.category == "SYSTEM") "سسٹم" else "کمیونٹی",
+                            text = when (item.category) {
+                                "MARKET" -> Strings.tabMarket(appLanguage)
+                                "SYSTEM" -> if (isUrdu) "سسٹم" else if (isPashto) "غونډال" else "System"
+                                else -> Strings.tabCommunity(appLanguage)
+                            },
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

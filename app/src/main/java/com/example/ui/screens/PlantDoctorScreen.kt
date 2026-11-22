@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -34,10 +35,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.localization.AppLanguage
 import com.example.model.Farmer
 import com.example.model.PlantDiagnosis
 import java.io.File
@@ -52,16 +55,19 @@ import com.example.model.MarketplaceListing
 fun PlantDoctorScreen(
     dealers: List<Farmer> = emptyList(),
     listings: List<MarketplaceListing> = emptyList(),
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onBackClick: () -> Unit = {},
     onContactDealer: (Farmer) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
+
     var selectedImageUri by remember { mutableStateOf<String?>(null) }
     var selectedImageRes by remember { mutableStateOf<Int?>(R.drawable.img_wheat_field) }
     var isAnalyzing by remember { mutableStateOf(false) }
     var diagnosisResult by remember { mutableStateOf<PlantDiagnosis?>(null) }
 
-    // Preset diagnostics for instant realistic field results
     val sampleDiagnoses = remember {
         listOf(
             PlantDiagnosis(
@@ -88,7 +94,7 @@ fun PlantDoctorScreen(
                 sampleImageRes = R.drawable.img_wheat_field
             ),
             PlantDiagnosis(
-                problemName = "Fall Armyworm (سنڈی کا حملہ)",
+                problemName = "Fall Armyworm",
                 problemNameUrdu = "مکئی کی لشکری سنڈی",
                 severity = "Critical",
                 symptoms = listOf(
@@ -113,7 +119,6 @@ fun PlantDoctorScreen(
         )
     }
 
-    // Default to first diagnosis for initial display
     LaunchedEffect(Unit) {
         diagnosisResult = sampleDiagnoses.first()
     }
@@ -139,7 +144,11 @@ fun PlantDoctorScreen(
                 selectedImageUri = uri
                 selectedImageRes = null
                 isAnalyzing = true
-                Toast.makeText(context, "Analyzing leaf patterns...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    if (isUrdu) "پتوں کا تجزیہ جاری ہے..." else if (isPashto) "د پاڼو تحلیل روان دی..." else "Analyzing leaf patterns...",
+                    Toast.LENGTH_SHORT
+                ).show()
                 diagnosisResult = sampleDiagnoses.first()
                 isAnalyzing = false
             }
@@ -152,7 +161,11 @@ fun PlantDoctorScreen(
         if (granted) {
             cameraLauncher.launch(null)
         } else {
-            Toast.makeText(context, "Camera permission needed for crop scanning", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                if (isUrdu) "تصویر لینے کے لیے کیمرہ کی اجازت درکار ہے" else if (isPashto) "د انځور اخیستلو لپاره د کمرې اجازه اړینه ده" else "Camera permission needed for crop scanning",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -163,7 +176,11 @@ fun PlantDoctorScreen(
             selectedImageUri = uri.toString()
             selectedImageRes = null
             diagnosisResult = sampleDiagnoses.last()
-            Toast.makeText(context, "Photo loaded. Diagnosis updated!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                if (isUrdu) "تصویر لوڈ ہو گئی، تشخیص اپڈیٹ کر دی گئی۔" else if (isPashto) "انځور پورته شو، تشخیص تازه شو." else "Photo loaded. Diagnosis updated!",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -172,13 +189,30 @@ fun PlantDoctorScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Crop Problem Scanner", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("فصل اور پودوں کے امراض کا سائنسی معائنہ", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = if (isUrdu) "فصل بیماری سکینر" else if (isPashto) "د فصل ناروغۍ سکینر" else "Crop Problem Scanner",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isUrdu) "فصل اور پودوں کے امراض کا سائنسی معائنہ"
+                            else if (isPashto) "د فصلونو او بوټو ناروغیو ساینسي معاینه"
+                            else "Crop & plant disease diagnostics",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = if (isUrdu) "واپس" else if (isPashto) "شاته" else "Back"
+                        )
                     }
                 }
             )
@@ -204,7 +238,6 @@ fun PlantDoctorScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Image Box
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -216,14 +249,14 @@ fun PlantDoctorScreen(
                         if (selectedImageUri != null) {
                             AsyncImage(
                                 model = selectedImageUri,
-                                contentDescription = "Scanned Leaf Photo",
+                                contentDescription = if (isUrdu) "فصل کی تصویر" else if (isPashto) "د فصل انځور" else "Scanned Leaf Photo",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else if (selectedImageRes != null) {
                             Image(
                                 painter = painterResource(id = selectedImageRes!!),
-                                contentDescription = "Sample Leaf",
+                                contentDescription = if (isUrdu) "نمونہ تصویر" else if (isPashto) "د نمونې انځور" else "Sample Leaf",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -235,7 +268,7 @@ fun PlantDoctorScreen(
                     // Action buttons (Camera / Gallery)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
                             onClick = { cameraPermission.launch(Manifest.permission.CAMERA) },
@@ -247,7 +280,13 @@ fun PlantDoctorScreen(
                         ) {
                             Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Camera", fontWeight = FontWeight.Bold)
+                            Text(
+                                text = if (isUrdu) "کیمرہ" else if (isPashto) "کمره" else "Camera",
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         OutlinedButton(
@@ -262,33 +301,67 @@ fun PlantDoctorScreen(
                         ) {
                             Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Gallery", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = if (isUrdu) "گیلری" else if (isPashto) "ګالري" else "Gallery",
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
 
-                    // Quick Sample Buttons
-                    Row(
+                    // Quick Sample Buttons in LazyRow to prevent vertical wrapping
+                    LazyRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Sample Test:", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        AssistChip(
-                            onClick = {
-                                selectedImageRes = R.drawable.img_wheat_field
-                                selectedImageUri = null
-                                diagnosisResult = sampleDiagnoses.first()
-                            },
-                            label = { Text("Wheat Rust", fontSize = 11.sp) }
-                        )
-                        AssistChip(
-                            onClick = {
-                                selectedImageRes = R.drawable.img_maize_harvest
-                                selectedImageUri = null
-                                diagnosisResult = sampleDiagnoses.last()
-                            },
-                            label = { Text("Maize Armyworm", fontSize = 11.sp) }
-                        )
+                        item {
+                            Text(
+                                text = if (isUrdu) "نمونہ ٹیسٹ:" else if (isPashto) "د نمونې ازموینه:" else "Sample Test:",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        item {
+                            AssistChip(
+                                onClick = {
+                                    selectedImageRes = R.drawable.img_wheat_field
+                                    selectedImageUri = null
+                                    diagnosisResult = sampleDiagnoses.first()
+                                },
+                                label = {
+                                    Text(
+                                        text = if (isUrdu) "گندم کا زنگ" else if (isPashto) "د غنمو زنګ" else "Wheat Rust",
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                        item {
+                            AssistChip(
+                                onClick = {
+                                    selectedImageRes = R.drawable.img_maize_harvest
+                                    selectedImageUri = null
+                                    diagnosisResult = sampleDiagnoses.last()
+                                },
+                                label = {
+                                    Text(
+                                        text = if (isUrdu) "مکئی کی سنڈی" else if (isPashto) "د جوارو چینجی" else "Maize Armyworm",
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -309,20 +382,24 @@ fun PlantDoctorScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = result.problemName,
+                                    text = if (isUrdu || isPashto) result.problemNameUrdu else result.problemName,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = result.problemNameUrdu,
-                                    fontSize = 14.sp,
+                                    text = if (isUrdu || isPashto) result.problemName else result.problemNameUrdu,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
@@ -342,10 +419,16 @@ fun PlantDoctorScreen(
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text(
-                                        text = result.severity,
+                                        text = if (result.severity == "Critical") {
+                                            if (isUrdu) "شدید" else if (isPashto) "جدي" else "Critical"
+                                        } else {
+                                            if (isUrdu) "درمیانہ" else if (isPashto) "منځنی" else "Moderate"
+                                        },
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (result.severity == "Critical") Color(0xFFD32F2F) else Color(0xFFE65100)
+                                        color = if (result.severity == "Critical") Color(0xFFD32F2F) else Color(0xFFE65100),
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -353,20 +436,24 @@ fun PlantDoctorScreen(
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
 
-                        // Observed Symptoms
-                        Text("Observed Symptoms:", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(
+                            text = if (isUrdu) "ظاہری علامات:" else if (isPashto) "ښکاره نښې:" else "Observed Symptoms:",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
                         result.symptoms.forEach { symptom ->
                             Row(verticalAlignment = Alignment.Top) {
                                 Text("• ", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                Text(symptom, fontSize = 12.sp, lineHeight = 17.sp)
+                                Text(symptom, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f))
                             }
                         }
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
 
-                        // Recommended Treatment
                         Text(
-                            text = "تجویز کردہ زرعی طریقہ علاج",
+                            text = if (isUrdu) "تجویز کردہ زرعی طریقہ علاج"
+                            else if (isPashto) "وړاندیز شوې کرنیزه درملنه"
+                            else "Recommended Treatment",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurface
@@ -378,9 +465,10 @@ fun PlantDoctorScreen(
                             lineHeight = 20.sp
                         )
 
-                        // Medicines / Sprays
                         Text(
-                            text = "مستند فنجی سائیڈ اور زرعی ادویات",
+                            text = if (isUrdu) "مستند فنجی سائیڈ اور زرعی ادویات"
+                            else if (isPashto) "تایید شوي کرنیز درمل او سپری"
+                            else "Recommended Sprays & Agrochemicals",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurface
@@ -397,19 +485,22 @@ fun PlantDoctorScreen(
                                 ) {
                                     Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text(spray, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    Text(spray, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                                 }
                             }
                         }
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
 
-                        // Market Dokandar Products Horizontal Row
                         Text(
-                            text = "مارکیٹ سے دستیاب زرعی ادویات و کھادیں (دوکاندار سے رابطہ)",
+                            text = if (isUrdu) "مارکیٹ سے دستیاب زرعی ادویات و کھادیں"
+                            else if (isPashto) "په منډۍ کې شته کرنیز درمل او سرې"
+                            else "Available Medicines & Fertilizers in Market",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
 
                         val marketMedicines = remember(listings) {
@@ -470,7 +561,7 @@ fun PlantDoctorScreen(
                         }
 
                         LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             items(marketMedicines.size) { index ->
@@ -480,7 +571,7 @@ fun PlantDoctorScreen(
                                     modifier = Modifier.width(220.dp)
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(10.dp),
+                                        modifier = Modifier.padding(12.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Surface(
@@ -492,6 +583,8 @@ fun PlantDoctorScreen(
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
@@ -501,6 +594,7 @@ fun PlantDoctorScreen(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
                                             maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
 
@@ -508,7 +602,9 @@ fun PlantDoctorScreen(
                                             text = "Rs. ${item.price} / ${item.unit}",
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
 
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -523,15 +619,16 @@ fun PlantDoctorScreen(
                                                 text = "${item.sellerName} (${item.sellerDistrict})",
                                                 fontSize = 10.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
                                             )
                                         }
 
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            // Call button
                                             Button(
                                                 onClick = {
                                                     val cleanNumber = item.sellerPhone.replace(Regex("[^0-9+]"), "")
@@ -539,16 +636,22 @@ fun PlantDoctorScreen(
                                                     context.startActivity(dialIntent)
                                                 },
                                                 shape = RoundedCornerShape(8.dp),
-                                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                                modifier = Modifier.weight(1f).height(34.dp)
+                                                modifier = Modifier.weight(1f).height(38.dp)
                                             ) {
-                                                Icon(Icons.Default.Call, contentDescription = "Call", modifier = Modifier.size(13.dp))
-                                                Spacer(Modifier.width(2.dp))
-                                                Text("کال", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(13.dp))
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(
+                                                    text = if (isUrdu) "کال" else if (isPashto) "اړیکه" else "Call",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                             }
 
-                                            // WhatsApp button
                                             Button(
                                                 onClick = {
                                                     val cleanNumber = item.sellerPhone.replace(Regex("[^0-9]"), "")
@@ -558,13 +661,21 @@ fun PlantDoctorScreen(
                                                     context.startActivity(waIntent)
                                                 },
                                                 shape = RoundedCornerShape(8.dp),
-                                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                                                modifier = Modifier.weight(1f).height(34.dp)
+                                                modifier = Modifier.weight(1f).height(38.dp)
                                             ) {
-                                                Icon(Icons.Default.Chat, contentDescription = "WhatsApp", modifier = Modifier.size(13.dp), tint = Color.White)
-                                                Spacer(Modifier.width(2.dp))
-                                                Text("واٹس ایپ", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                                Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color.White)
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(
+                                                    text = if (isUrdu) "واٹس ایپ" else if (isPashto) "واټساپ" else "WhatsApp",
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color.White,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                             }
                                         }
                                     }

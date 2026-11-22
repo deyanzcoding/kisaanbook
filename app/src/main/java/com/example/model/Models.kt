@@ -122,6 +122,7 @@ data class CommunityPost(
     val timestamp: String,
     val likeCount: Int = 0,
     val isLiked: Boolean = false,
+    val isSaved: Boolean = false,
     val comments: List<Comment> = emptyList()
 ) {
     val hasText: Boolean get() = text.isNotBlank()

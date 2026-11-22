@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.ArrowDownward
@@ -22,8 +23,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.localization.AppLanguage
 import com.example.model.FarmCrop
 import com.example.model.KhataEntry
 import com.example.model.KhataType
@@ -35,11 +38,15 @@ import java.util.Locale
 fun KhataScreen(
     entries: List<KhataEntry>,
     crops: List<FarmCrop>,
+    appLanguage: AppLanguage = AppLanguage.URDU,
     onAddEntryClick: () -> Unit,
     onDeleteEntry: (String) -> Unit,
     onBackClick: () -> Unit,
     onCreateCropClick: () -> Unit = {}
 ) {
+    val isUrdu = appLanguage == AppLanguage.URDU
+    val isPashto = appLanguage == AppLanguage.PASHTO
+
     var selectedCropFilter by remember { mutableStateOf("All Crops") }
     val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
 
@@ -68,18 +75,39 @@ fun KhataScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("زمین داری کھاتہ", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("فصلوں کا آمدن اور اخراجات کا ڈیجیٹل رجسٹر", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = if (isUrdu) "زمین داری کھاتہ" else if (isPashto) "د ځمکه دارۍ حساب" else "Farm Ledger",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isUrdu) "فصلوں کا آمدن اور اخراجات کا ڈیجیٹل رجسٹر"
+                            else if (isPashto) "د فصلونو د عاید او لګښتونو ډیجیټل راجستر"
+                            else "Digital register of crop income and expenses",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = if (isUrdu) "واپس" else if (isPashto) "شاته" else "Back"
+                        )
                     }
                 },
                 actions = {
                     IconButton(onClick = onAddEntryClick, modifier = Modifier.testTag("add_khata_appbar_button")) {
-                        Icon(Icons.Default.AddCircle, contentDescription = "Add Entry", tint = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            imageVector = Icons.Default.AddCircle,
+                            contentDescription = if (isUrdu) "کھاتہ درج کریں" else if (isPashto) "حساب ثبت کړئ" else "Add Entry",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             )
@@ -88,7 +116,14 @@ fun KhataScreen(
             ExtendedFloatingActionButton(
                 onClick = onAddEntryClick,
                 icon = { Icon(Icons.Default.Add, null) },
-                text = { Text("کھاتہ درج کریں") },
+                text = {
+                    Text(
+                        text = if (isUrdu) "کھاتہ درج کریں" else if (isPashto) "حساب ثبت کړئ" else "Add Entry",
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("add_khata_fab")
@@ -105,7 +140,7 @@ fun KhataScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
+                    .padding(16.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -114,19 +149,26 @@ fun KhataScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Net profit banner
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("خالص نفع یا بچت", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isUrdu) "خالص نفع یا بچت" else if (isPashto) "خالصه ګټه یا پاتې" else "Net Profit / Balance",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Text(
                                 text = "PKR ${numberFormat.format(netProfit)}",
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (netProfit >= 0) Color(0xFF2E7D32) else Color(0xFFD32F2F)
+                                color = if (netProfit >= 0) Color(0xFF2E7D32) else Color(0xFFD32F2F),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -150,9 +192,9 @@ fun KhataScreen(
                     // 2 Columns: Total Expense & Total Income
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
@@ -161,17 +203,28 @@ fun KhataScreen(
                                         .background(Color(0xFFD32F2F))
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("کل اخراجات", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    text = if (isUrdu) "کل اخراجات" else if (isPashto) "ټول لګښتونه" else "Total Expense",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                             Text(
                                 text = "PKR ${numberFormat.format(totalExpense)}",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFD32F2F)
+                                color = Color(0xFFD32F2F),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        Column(horizontalAlignment = Alignment.End) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.End
+                        ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
@@ -180,13 +233,21 @@ fun KhataScreen(
                                         .background(Color(0xFF2E7D32))
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("کل آمدن", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    text = if (isUrdu) "کل آمدن" else if (isPashto) "ټول عاید" else "Total Income",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                             Text(
                                 text = "PKR ${numberFormat.format(totalIncome)}",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF2E7D32)
+                                color = Color(0xFF2E7D32),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -197,7 +258,7 @@ fun KhataScreen(
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 2.dp),
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -206,7 +267,16 @@ fun KhataScreen(
                     FilterChip(
                         selected = isSelected,
                         onClick = { selectedCropFilter = option },
-                        label = { Text(if (option == "All Crops") "تمام فصلیں" else option) },
+                        label = {
+                            Text(
+                                text = if (option == "All Crops") {
+                                    if (isUrdu) "تمام فصلیں" else if (isPashto) "ټول فصلونه" else "All Crops"
+                                } else option,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primary,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimary
@@ -214,15 +284,22 @@ fun KhataScreen(
                     )
                 }
 
-                // '+' icon button directly in crop row to create a new crop
                 item {
                     AssistChip(
                         onClick = onCreateCropClick,
-                        label = { Text("نئی فصل", fontWeight = FontWeight.Bold) },
+                        label = {
+                            Text(
+                                text = if (isUrdu) "نئی فصل" else if (isPashto) "نوی فصل" else "New Crop",
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "Add Crop",
+                                contentDescription = if (isUrdu) "نئی فصل" else if (isPashto) "نوی فصل" else "Add Crop",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -243,25 +320,41 @@ fun KhataScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(40.dp),
+                        .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Outlined.AccountBalanceWallet, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(54.dp))
                         Spacer(Modifier.height(10.dp))
-                        Text("No entries recorded yet", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text("Record seed, fertilizer, tractor fuel, or harvest sales simply.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = if (isUrdu) "ابھی کوئی اندراج موجود نہیں" else if (isPashto) "تر اوسه کوم حساب نه دی ثبت شوی" else "No entries recorded yet",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = if (isUrdu) "بیج، کھاد، ٹریکٹر کرایہ یا فصل کی فروخت آسانی سے درج کریں۔"
+                            else if (isPashto) "د تخم، سرې، ټراکټور کرایې یا حاصل خرڅلاو په اسانۍ ثبت کړئ."
+                            else "Record seed, fertilizer, tractor fuel, or harvest sales simply.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Spacer(Modifier.height(14.dp))
-                        Button(onClick = onAddEntryClick) {
-                            Text("Add First Entry")
+                        Button(onClick = onAddEntryClick, modifier = Modifier.height(48.dp)) {
+                            Text(
+                                text = if (isUrdu) "پہلا اندراج کریں" else if (isPashto) "لومړی حساب ثبت کړئ" else "Add First Entry",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 80.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 80.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filteredEntries, key = { it.id }) { entry ->
                         Card(
@@ -275,13 +368,12 @@ fun KhataScreen(
                                     .fillMaxWidth()
                                     .padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.weight(1f),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    // Expense / Income Icon
                                     Box(
                                         modifier = Modifier
                                             .size(40.dp)
@@ -299,16 +391,21 @@ fun KhataScreen(
                                         )
                                     }
 
-                                    Spacer(Modifier.width(12.dp))
+                                    Spacer(Modifier.width(10.dp))
 
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
                                             Text(
                                                 text = entry.category,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp
+                                                fontSize = 14.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
                                             )
-                                            Spacer(Modifier.width(6.dp))
                                             Surface(
                                                 shape = RoundedCornerShape(4.dp),
                                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
@@ -318,6 +415,9 @@ fun KhataScreen(
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.primary,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                 )
                                             }
@@ -328,14 +428,16 @@ fun KhataScreen(
                                                 text = entry.description,
                                                 fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 2
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
 
                                         Text(
                                             text = entry.date,
                                             fontSize = 10.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
                                         )
                                     }
                                 }
@@ -345,16 +447,18 @@ fun KhataScreen(
                                         text = "${if (entry.type == KhataType.EXPENSE) "-" else "+"}PKR ${numberFormat.format(entry.amount)}",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
-                                        color = if (entry.type == KhataType.EXPENSE) Color(0xFFD32F2F) else Color(0xFF2E7D32)
+                                        color = if (entry.type == KhataType.EXPENSE) Color(0xFFD32F2F) else Color(0xFF2E7D32),
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
 
                                     IconButton(
                                         onClick = { onDeleteEntry(entry.id) },
-                                        modifier = Modifier.size(28.dp)
+                                        modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Outlined.Delete,
-                                            contentDescription = "Delete entry",
+                                            contentDescription = if (isUrdu) "حذف کریں" else if (isPashto) "پاکول" else "Delete entry",
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(16.dp)
                                         )
