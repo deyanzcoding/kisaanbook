@@ -22,6 +22,7 @@ import com.example.data.repository.ReportRepository
 import com.example.data.repository.StorageRepository
 import com.example.localization.AppLanguage
 import com.example.model.*
+import com.example.util.DateTimeUtils
 import com.example.network.WeatherNetworkClient
 import com.example.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
@@ -1216,7 +1217,7 @@ class KisaanBhaiViewModel @JvmOverloads constructor(
             priceMin = priceMin,
             priceMax = priceMax,
             unit = unit.trim(),
-            dateUpdated = "Updated Today by Farmer"
+            dateUpdated = DateTimeUtils.getUpdatedTodayText()
         )
 
         _mandiPrices.update { current ->
