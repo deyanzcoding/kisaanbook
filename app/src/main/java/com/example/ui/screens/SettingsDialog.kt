@@ -27,6 +27,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.localization.AppLanguage
 import com.example.model.Farmer
 import com.example.ui.theme.ThemeMode
+import com.example.viewmodel.NotificationPreferences
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,18 +36,18 @@ fun SettingsDialog(
     currentLanguage: AppLanguage,
     currentUser: Farmer,
     isLoggedIn: Boolean,
+    notificationPrefs: NotificationPreferences = NotificationPreferences(),
     onThemeChange: (ThemeMode) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
+    onNotifyCropPlannerChange: (Boolean) -> Unit = {},
+    onNotifyKhataChange: (Boolean) -> Unit = {},
+    onNotifyGeneralTipsChange: (Boolean) -> Unit = {},
     onOpenAuth: () -> Unit,
     onLogout: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val isUrdu = currentLanguage == AppLanguage.URDU
     val isPashto = currentLanguage == AppLanguage.PASHTO
-
-    var notifyCropPlanner by remember { mutableStateOf(true) }
-    var notifyKhata by remember { mutableStateOf(true) }
-    var notifyGeneralTips by remember { mutableStateOf(true) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -64,7 +65,8 @@ fun SettingsDialog(
                                 Text(
                                     text = if (isUrdu) "ترتیبات" else if (isPashto) "تنظیمات" else "Settings",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
+                                    fontSize = 20.sp,
+                                    color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -72,8 +74,9 @@ fun SettingsDialog(
                                     text = if (isUrdu) "کسان بُک ترتیبات و اطلاعات"
                                     else if (isPashto) "د کِسان بُک تنظیمات او خبرتیاوې"
                                     else "Kisaan Book Settings & Alerts",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -161,8 +164,9 @@ fun SettingsDialog(
                                 subtitle = if (isUrdu) "کھاد، ادویات اور پانی لگانے کے اوقات کی بروقت اطلاع"
                                 else if (isPashto) "د سرې، درملو او اوبو ورکولو پر وخت خبرتیا"
                                 else "Nutrient timings, spray intervals, and harvest dates",
-                                checked = notifyCropPlanner,
-                                onCheckedChange = { notifyCropPlanner = it }
+                                checked = notificationPrefs.cropPlanner,
+                                onCheckedChange = onNotifyCropPlannerChange,
+                                switchTestTag = "switch_notify_crop_planner"
                             )
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
@@ -172,8 +176,9 @@ fun SettingsDialog(
                                 subtitle = if (isUrdu) "آمدن، اخراجات اور منافع کی ہفتہ وار رپورٹ"
                                 else if (isPashto) "د عاید، لګښتونو او ګټې اونیز راپور"
                                 else "Weekly profit, loss, and expense summaries",
-                                checked = notifyKhata,
-                                onCheckedChange = { notifyKhata = it }
+                                checked = notificationPrefs.khata,
+                                onCheckedChange = onNotifyKhataChange,
+                                switchTestTag = "switch_notify_khata"
                             )
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
@@ -183,8 +188,9 @@ fun SettingsDialog(
                                 subtitle = if (isUrdu) "محکمہ موسمیات کی پیشگوئی اور ماہرین کے جدید طریقے"
                                 else if (isPashto) "د هوا وړاندوینه او د پوهانو نوې کرنیزې طریقې"
                                 else "Critical weather alerts and expert farming advice",
-                                checked = notifyGeneralTips,
-                                onCheckedChange = { notifyGeneralTips = it }
+                                checked = notificationPrefs.generalTips,
+                                onCheckedChange = onNotifyGeneralTipsChange,
+                                switchTestTag = "switch_notify_general_tips"
                             )
                         }
                     }
@@ -226,25 +232,25 @@ fun SettingsDialog(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 LanguageOptionCard(
-                                    language = AppLanguage.URDU,
-                                    title = "اردو",
-                                    subtitle = if (isUrdu) "بنیادی زبان" else if (isPashto) "اردو" else "Urdu",
-                                    isSelected = currentLanguage == AppLanguage.URDU,
-                                    onClick = { onLanguageChange(AppLanguage.URDU) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                LanguageOptionCard(
                                     language = AppLanguage.ENGLISH,
                                     title = "English",
-                                    subtitle = if (isUrdu) "انگریزی" else if (isPashto) "انګلیسي" else "Default LTR",
+                                    subtitle = if (isUrdu) "انگریزی" else if (isPashto) "انګلیسي" else "Default",
                                     isSelected = currentLanguage == AppLanguage.ENGLISH,
                                     onClick = { onLanguageChange(AppLanguage.ENGLISH) },
                                     modifier = Modifier.weight(1f)
                                 )
                                 LanguageOptionCard(
+                                    language = AppLanguage.URDU,
+                                    title = "اردو",
+                                    subtitle = if (isUrdu) "قومی زبان" else if (isPashto) "اردو" else "Urdu",
+                                    isSelected = currentLanguage == AppLanguage.URDU,
+                                    onClick = { onLanguageChange(AppLanguage.URDU) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                LanguageOptionCard(
                                     language = AppLanguage.PASHTO,
                                     title = "پښتو",
-                                    subtitle = if (isUrdu) "پشتو" else if (isPashto) "مورنۍ ژبه" else "Pashto",
+                                    subtitle = if (isUrdu) "پشتو" else if (isPashto) "پښتو" else "Pashto",
                                     isSelected = currentLanguage == AppLanguage.PASHTO,
                                     onClick = { onLanguageChange(AppLanguage.PASHTO) },
                                     modifier = Modifier.weight(1f)
@@ -440,7 +446,7 @@ fun SettingsDialog(
                                     Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = if (isUrdu) "لاگ ان یا نیا اکاؤنٹ بنائیں" else if (isPashto) "ننوځئ یا نوی ګڼون جوړ کړئ" else "Sign In or Create Account",
+                                        text = if (isUrdu) "گوگل کے ساتھ سائن ان کریں" else if (isPashto) "د ګوګل سره ننوځئ" else "Continue with Google",
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         softWrap = false,
@@ -463,7 +469,8 @@ fun NotificationSwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    switchTestTag: String = ""
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -489,7 +496,8 @@ fun NotificationSwitchRow(
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange
+            onCheckedChange = onCheckedChange,
+            modifier = if (switchTestTag.isNotEmpty()) Modifier.testTag(switchTestTag) else Modifier
         )
     }
 }

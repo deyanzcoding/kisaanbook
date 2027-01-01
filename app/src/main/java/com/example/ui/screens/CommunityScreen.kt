@@ -145,15 +145,26 @@ fun CommunityScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = if (isUrdu) "کسان برادری" else if (isPashto) "د بزګرانو ټولنه" else "Farmer Community",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (isUrdu) "کسان کمیونٹی" else if (isPashto) "د کِسان ټولنه" else "Kisaan Community",
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (isUrdu) "کسان، ڈیلرز اور زرعی ماہرین"
+                                        else if (isPashto) "بزګران، پلورونکي او کرنیز پوهان"
+                                        else "Farmers, Dealers & Agri Experts",
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Normal,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
 
                             // Search Bar

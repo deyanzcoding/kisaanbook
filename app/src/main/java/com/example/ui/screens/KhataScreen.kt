@@ -30,6 +30,8 @@ import com.example.localization.AppLanguage
 import com.example.model.FarmCrop
 import com.example.model.KhataEntry
 import com.example.model.KhataType
+import com.example.ui.components.UndoBanner
+import com.example.viewmodel.DeletedKhataUndo
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -38,9 +40,12 @@ import java.util.Locale
 fun KhataScreen(
     entries: List<KhataEntry>,
     crops: List<FarmCrop>,
-    appLanguage: AppLanguage = AppLanguage.URDU,
+    appLanguage: AppLanguage = AppLanguage.ENGLISH,
+    undoState: DeletedKhataUndo? = null,
     onAddEntryClick: () -> Unit,
     onDeleteEntry: (String) -> Unit,
+    onUndoDeleteEntry: () -> Unit = {},
+    onDismissUndo: () -> Unit = {},
     onBackClick: () -> Unit,
     onCreateCropClick: () -> Unit = {}
 ) {
@@ -78,7 +83,8 @@ fun KhataScreen(
                         Text(
                             text = if (isUrdu) "زمین داری کھاتہ" else if (isPashto) "د ځمکه دارۍ حساب" else "Farm Ledger",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            fontSize = 20.sp,
+                            color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -86,8 +92,9 @@ fun KhataScreen(
                             text = if (isUrdu) "فصلوں کا آمدن اور اخراجات کا ڈیجیٹل رجسٹر"
                             else if (isPashto) "د فصلونو د عاید او لګښتونو ډیجیټل راجستر"
                             else "Digital register of crop income and expenses",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -130,12 +137,15 @@ fun KhataScreen(
             )
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background)
         ) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
             // KPI Balance Card
             Card(
                 modifier = Modifier
@@ -454,13 +464,15 @@ fun KhataScreen(
 
                                     IconButton(
                                         onClick = { onDeleteEntry(entry.id) },
-                                        modifier = Modifier.size(32.dp)
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .testTag("delete_khata_${entry.id}")
                                     ) {
                                         Icon(
                                             imageVector = Icons.Outlined.Delete,
                                             contentDescription = if (isUrdu) "حذف کریں" else if (isPashto) "پاکول" else "Delete entry",
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 }
@@ -469,6 +481,27 @@ fun KhataScreen(
                     }
                 }
             }
+        }
+
+            val undoLabel = if (isUrdu) "واپس لائیں" else if (isPashto) "بیرته راوړل" else "UNDO"
+            val undoMsg = undoState?.let { deleted ->
+                val e = deleted.entry
+                if (isUrdu) "${e.category} (PKR ${numberFormat.format(e.amount)}) حذف کر دیا گیا"
+                else if (isPashto) "${e.category} (PKR ${numberFormat.format(e.amount)}) پاک شو"
+                else "${e.category} (PKR ${numberFormat.format(e.amount)}) deleted"
+            } ?: ""
+
+            UndoBanner(
+                visible = undoState != null,
+                undoKey = undoState?.entry?.id,
+                message = undoMsg,
+                undoLabel = undoLabel,
+                onUndo = onUndoDeleteEntry,
+                onDismiss = onDismissUndo,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 72.dp)
+            )
         }
     }
 }

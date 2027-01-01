@@ -146,33 +146,75 @@ object Strings {
     }
 
     fun login(lang: AppLanguage): String = when (lang) {
-        AppLanguage.ENGLISH -> "Log In"
-        AppLanguage.URDU -> "لاگ ان"
-        AppLanguage.PASHTO -> "ننوتل"
+        AppLanguage.ENGLISH -> "Sign In with Google"
+        AppLanguage.URDU -> "گوگل کے ساتھ سائن ان کریں"
+        AppLanguage.PASHTO -> "د ګوګل سره ننوځئ"
     }
 
     fun signup(lang: AppLanguage): String = when (lang) {
-        AppLanguage.ENGLISH -> "Create Account"
-        AppLanguage.URDU -> "نیا اکاؤنٹ بنائیں"
-        AppLanguage.PASHTO -> "نوی ګڼون جوړول"
+        AppLanguage.ENGLISH -> "Continue with Google"
+        AppLanguage.URDU -> "گوگل کے ساتھ جاری رکھیں"
+        AppLanguage.PASHTO -> "د ګوګل سره دوام ورکړئ"
+    }
+
+    fun continueWithGoogle(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Continue with Google"
+        AppLanguage.URDU -> "گوگل کے ساتھ جاری رکھیں"
+        AppLanguage.PASHTO -> "د ګوګل سره دوام ورکړئ"
+    }
+
+    fun continueAsGuest(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Continue as Guest"
+        AppLanguage.URDU -> "مہمان کے طور پر جاری رکھیں"
+        AppLanguage.PASHTO -> "د میلمه په توګه دوام ورکړئ"
     }
 
     fun logout(lang: AppLanguage): String = when (lang) {
-        AppLanguage.ENGLISH -> "Log Out / Switch Account"
-        AppLanguage.URDU -> "لاگ آؤٹ / اکاؤنٹ بدلیں"
-        AppLanguage.PASHTO -> "وتل / ګڼون بدلول"
+        AppLanguage.ENGLISH -> "Logout"
+        AppLanguage.URDU -> "لاگ آؤٹ"
+        AppLanguage.PASHTO -> "وتل"
     }
 
-    fun mobileNumber(lang: AppLanguage): String = when (lang) {
-        AppLanguage.ENGLISH -> "Mobile Phone Number"
-        AppLanguage.URDU -> "موبائل فون نمبر"
-        AppLanguage.PASHTO -> "ګرځنده شمېره"
+    fun completeProfileTitle(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Complete Your Profile"
+        AppLanguage.URDU -> "اپنا پروفائل مکمل کریں"
+        AppLanguage.PASHTO -> "خپل پروفایل بشپړ کړئ"
     }
 
-    fun password(lang: AppLanguage): String = when (lang) {
-        AppLanguage.ENGLISH -> "Password / 4-Digit PIN"
-        AppLanguage.URDU -> "پاسورڈ / ۴ ہندسی پن کوڈ"
-        AppLanguage.PASHTO -> "پټنوم / څلور عددي کوډ"
+    fun selectRole(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Select Your Role"
+        AppLanguage.URDU -> "اپنا کردار منتخب کریں"
+        AppLanguage.PASHTO -> "خپله دنده وټاکئ"
+    }
+
+    fun provinceLabel(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Province"
+        AppLanguage.URDU -> "صوبہ"
+        AppLanguage.PASHTO -> "ولایت / صوبه"
+    }
+
+    fun districtLabel(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "District"
+        AppLanguage.URDU -> "ضلع"
+        AppLanguage.PASHTO -> "ولسوالي"
+    }
+
+    fun villageLabel(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Village"
+        AppLanguage.URDU -> "گاؤں / علاقہ"
+        AppLanguage.PASHTO -> "کلی / سیمه"
+    }
+
+    fun optionalLabel(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Optional"
+        AppLanguage.URDU -> "اختیاری"
+        AppLanguage.PASHTO -> "اختیاري"
+    }
+
+    fun saveAndContinue(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Save & Continue"
+        AppLanguage.URDU -> "محفوظ کریں اور آگے بڑھیں"
+        AppLanguage.PASHTO -> "خوندي کړئ او دوام ورکړئ"
     }
 
     fun farmerName(lang: AppLanguage): String = when (lang) {

@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
+import com.example.data.model.UserProfile
 import com.example.localization.AppLanguage
 import com.example.localization.Strings
 import com.example.model.CommunityPost
@@ -37,6 +39,7 @@ import com.example.ui.components.PostCard
 @Composable
 fun ProfileScreen(
     farmer: Farmer,
+    userProfile: UserProfile? = null,
     isLoggedIn: Boolean,
     appLanguage: AppLanguage,
     posts: List<Post>,
@@ -104,15 +107,26 @@ fun ProfileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = Strings.tabProfile(appLanguage),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = Strings.tabProfile(appLanguage),
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isUrdu) "کسان اکاؤنٹ اور محفوظ سرگرمیاں"
+                                else if (isPashto) "د بزګر ګڼون او ساتل شوې برخې"
+                                else "Farmer Account & Saved Activity",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         IconButton(
                             onClick = onSettingsClick,
                             modifier = Modifier.testTag("profile_settings_button")
@@ -186,16 +200,41 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         // Bio Details Header
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = farmer.name,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            val roleBadgeText = userProfile?.resolvedRole?.localizedLabel(appLanguage)
+                                ?: farmer.userType.let {
+                                    if (isUrdu) it.labelUr else it.labelEn
+                                }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = roleBadgeText,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
                         Text(
-                            text = farmer.name,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "@${farmer.username}",
+                            text = userProfile?.email?.takeIf { it.isNotBlank() } ?: "@${farmer.username}",
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,
@@ -306,12 +345,12 @@ fun ProfileScreen(
                             OutlinedButton(
                                 onClick = onEditProfileClick,
                                 modifier = Modifier
-                                    .heightIn(min = 38.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("edit_profile_button"),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                shape = RoundedCornerShape(8.dp)
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(10.dp)
                             ) {
-                                Icon(imageVector = Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Icon(imageVector = Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = Strings.editProfile(appLanguage),
@@ -322,6 +361,32 @@ fun ProfileScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedButton(
+                            onClick = onLogoutClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("profile_logout_button"),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = Strings.logout(appLanguage),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     } else {
                         // Guest State Card
@@ -371,11 +436,14 @@ fun ProfileScreen(
                                 onClick = onAuthClick,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp),
+                                    .heightIn(min = 48.dp)
+                                    .testTag("profile_google_sign_in_button"),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text(
-                                    text = Strings.login(appLanguage),
+                                    text = if (isUrdu) "سائن ان / اکاؤنٹ بنائیں"
+                                    else if (isPashto) "ننوځئ / ګڼون جوړ کړئ"
+                                    else "Sign In / Create Account",
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false,

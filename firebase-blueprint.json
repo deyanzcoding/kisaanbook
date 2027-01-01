@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server/Console-managed document marking a trusted moderator or admin UID. Never writable from clients.",
+      "type": "object",
+      "properties": {
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin privilege was granted."
+        }
+      }
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private Kisaan Book user profile document stored per Firebase Authentication user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Authentication UID." },
+        "name": { "type": "string", "description": "Display name." },
+        "email": { "type": "string", "description": "Account email address (immutable)." },
+        "role": {
+          "type": "string",
+          "description": "User-selectable role (never Admin).",
+          "enum": ["Farmer", "Agriculture Student", "Agricultural Expert", "Dealer"]
+        },
+        "province": { "type": "string", "description": "Province in Pakistan." },
+        "district": { "type": "string", "description": "District." },
+        "village": { "type": "string", "description": "Village or tehsil." },
+        "mainCrops": { "type": "array", "description": "Main crops cultivated or supported." },
+        "experienceYears": { "type": "integer", "description": "Years of experience." },
+        "bio": { "type": "string", "description": "Short biography." },
+        "profileImageUrl": { "type": "string", "description": "Avatar URL (Google photo or Firebase Storage URL)." },
+        "isVerified": { "type": "boolean", "description": "Server/Admin-only verification badge flag." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp() on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp() on write." }
+      },
+      "required": [
+        "uid", "name", "email", "role", "province", "district",
+        "village", "mainCrops", "experienceYears", "bio",
+        "profileImageUrl", "createdAt", "updatedAt"
+      ]
+    },
+    "SavedPostRef": {
+      "title": "SavedPostRef",
+      "description": "Per-user bookmark reference under users/{uid}/savedPosts/{postId}.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Referenced community post ID." },
+        "savedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": ["postId", "savedAt"]
+    },
+    "CommunityPostDoc": {
+      "title": "CommunityPostDoc",
+      "description": "Public agricultural community post supporting text, voice note URL, and photo URL.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Document ID." },
+        "authorUid": { "type": "string", "description": "Author Firebase Auth UID." },
+        "authorName": { "type": "string", "description": "Public author display name snapshot." },
+        "authorRole": {
+          "type": "string",
+          "enum": ["Farmer", "Agriculture Student", "Agricultural Expert", "Dealer"]
+        },
+        "authorDistrict": { "type": "string", "description": "Public author district." },
+        "authorAvatarUrl": { "type": "string", "description": "Public author avatar URL." },
+        "text": { "type": "string", "description": "Post body text." },
+        "category": { "type": "string", "description": "Community post category." },
+        "mediaType": { "type": "string", "enum": ["TEXT", "VOICE", "PICTURE", "MIXED"] },
+        "district": { "type": "string", "description": "District tag for the post." },
+        "imageUrl": { "type": "string", "description": "Firebase Storage HTTPS URL or empty." },
+        "voiceUrl": { "type": "string", "description": "Firebase Storage HTTPS URL or empty." },
+        "voiceDurationSeconds": { "type": "integer", "description": "Voice duration in seconds." },
+        "likeCount": { "type": "integer", "description": "Aggregate like counter." },
+        "commentCount": { "type": "integer", "description": "Aggregate comment counter." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "postId", "authorUid", "authorName", "authorRole", "authorDistrict",
+        "authorAvatarUrl", "text", "category", "mediaType", "district",
+        "imageUrl", "voiceUrl", "voiceDurationSeconds", "likeCount",
+        "commentCount", "createdAt", "updatedAt"
+      ]
+    },
+    "PostCommentDoc": {
+      "title": "PostCommentDoc",
+      "description": "Comment or 1-level reply inside posts/{postId}/comments/{commentId}.",
+      "type": "object",
+      "properties": {
+        "commentId": { "type": "string" },
+        "postId": { "type": "string" },
+        "parentCommentId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": {
+          "type": "string",
+          "enum": ["Farmer", "Agriculture Student", "Agricultural Expert", "Dealer"]
+        },
+        "authorDistrict": { "type": "string" },
+        "text": { "type": "string" },
+        "likeCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "commentId", "postId", "authorUid", "authorName", "authorRole",
+        "authorDistrict", "text", "likeCount", "createdAt", "updatedAt"
+      ]
+    },
+    "PostLikeMarker": {
+      "title": "PostLikeMarker",
+      "description": "Per-user like marker at posts/{postId}/likes/{uid}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "ProductDoc": {
+      "title": "ProductDoc",
+      "description": "Public marketplace listing or hourly machinery service (excludes private phone number).",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "sellerUid": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "sellerDistrict": { "type": "string" },
+        "sellerBio": { "type": "string" },
+        "title": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Machinery Service", "Machinery", "Tractor & Machinery",
+            "Seeds", "Fertilizers", "Pesticides", "Tools", "Produce"
+          ]
+        },
+        "price": { "type": "integer" },
+        "unit": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "availableQuantity": { "type": "string" },
+        "isServicePerHour": { "type": "boolean" },
+        "serviceMachineType": { "type": "string" },
+        "makeModelYear": { "type": "string" },
+        "horsepower": { "type": "string" },
+        "condition": { "type": "string" },
+        "isVerifiedSeller": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "paused", "sold"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "productId", "sellerUid", "sellerName", "sellerDistrict", "sellerBio",
+        "title", "category", "price", "unit", "description", "imageUrl",
+        "isServicePerHour", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "ProductContactDoc": {
+      "title": "ProductContactDoc",
+      "description": "Seller phone contact isolated at products/{productId}/contact/details, readable only by signed-in users.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "sellerUid": { "type": "string" },
+        "sellerPhone": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "sellerUid", "sellerPhone", "updatedAt"]
+    },
+    "QuestionDoc": {
+      "title": "QuestionDoc",
+      "description": "Community crop/farming Q&A question.",
+      "type": "object",
+      "properties": {
+        "questionId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": {
+          "type": "string",
+          "enum": ["Farmer", "Agriculture Student", "Agricultural Expert", "Dealer"]
+        },
+        "authorDistrict": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "cropCategory": { "type": "string" },
+        "district": { "type": "string" },
+        "mediaType": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "audioDurationSeconds": { "type": "integer" },
+        "acceptedAnswerId": { "type": "string" },
+        "answerCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "questionId", "authorUid", "authorName", "authorRole", "authorDistrict",
+        "title", "description", "cropCategory", "district", "answerCount",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "AnswerDoc": {
+      "title": "AnswerDoc",
+      "description": "Answer inside questions/{questionId}/answers/{answerId}.",
+      "type": "object",
+      "properties": {
+        "answerId": { "type": "string" },
+        "questionId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": {
+          "type": "string",
+          "enum": ["Farmer", "Agriculture Student", "Agricultural Expert", "Dealer"]
+        },
+        "district": { "type": "string" },
+        "text": { "type": "string" },
+        "upvotes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "answerId", "questionId", "authorUid", "authorName", "authorRole",
+        "district", "text", "upvotes", "createdAt", "updatedAt"
+      ]
+    },
+    "NotificationDoc": {
+      "title": "NotificationDoc",
+      "description": "User-scoped notification document.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string" },
+        "recipientUid": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "LIKE", "COMMENT", "REPLY", "FOLLOW", "ADVISORY",
+            "SHARE", "MARKET_INQUIRY", "CROP_REMINDER", "KHATA_ALERT"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["COMMUNITY", "MARKET", "CROP", "KHATA", "SYSTEM"]
+        },
+        "title": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titlePs": { "type": "string" },
+        "message": { "type": "string" },
+        "messageEn": { "type": "string" },
+        "messagePs": { "type": "string" },
+        "targetId": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "notificationId", "recipientUid", "actorUid", "actorName",
+        "type", "category", "title", "message", "isRead", "createdAt", "updatedAt"
+      ]
+    },
+    "ReportDoc": {
+      "title": "ReportDoc",
+      "description": "Moderation report created by authenticated users and triaged only by admins.",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string" },
+        "reporterUid": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["post", "comment", "product", "question", "user"] },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "reviewed", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "reportId", "reporterUid", "targetType", "targetId",
+        "reason", "details", "status", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Server-managed admin registry. Client read/write denied."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles scoped to request.auth.uid == userId."
+    },
+    "/users/{userId}/savedPosts/{postId}": {
+      "schema": { "$ref": "#/entities/SavedPostRef" },
+      "description": "Owner-only saved community post bookmarks."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPostDoc" },
+      "description": "Publicly readable community posts; author-owned writes."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostCommentDoc" },
+      "description": "Publicly readable comments & 1-level replies on a post."
+    },
+    "/posts/{postId}/likes/{uid}": {
+      "schema": { "$ref": "#/entities/PostLikeMarker" },
+      "description": "Per-user like marker scoped to uid."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductDoc" },
+      "description": "Publicly readable marketplace catalog without seller phone PII."
+    },
+    "/products/{productId}/contact/details": {
+      "schema": { "$ref": "#/entities/ProductContactDoc" },
+      "description": "Authenticated-only seller phone contact details."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionDoc" },
+      "description": "Publicly readable agricultural Q&A questions."
+    },
+    "/questions/{questionId}/answers/{answerId}": {
+      "schema": { "$ref": "#/entities/AnswerDoc" },
+      "description": "Publicly readable answers under a question."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationDoc" },
+      "description": "Private notifications scoped to recipientUid == request.auth.uid."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportDoc" },
+      "description": "User-submitted moderation reports readable/updatable only by admins."
+    }
+  }
+}

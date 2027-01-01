@@ -142,7 +142,7 @@ data class MachineryDetails(
 data class MarketplaceListing(
     val id: String,
     val title: String,
-    val category: String, // "Tractor & Machinery", "Seeds", "Fertilizers", "Pesticides & Sprays", "Crops & Produce", "Livestock"
+    val category: String, // "Tractor & Machinery", "Machinery Service", "Seeds", "Fertilizers", "Pesticides", "Tools", "Produce"
     val price: Long,
     val unit: String,
     val sellerName: String,
@@ -154,7 +154,9 @@ data class MarketplaceListing(
     val isVerifiedSeller: Boolean = true,
     val availableQuantity: String? = null,
     val sellerBio: String = "Authorized Agricultural Input Dealer & Farmer Partner.",
-    val machineryDetails: MachineryDetails? = null
+    val machineryDetails: MachineryDetails? = null,
+    val isServicePerHour: Boolean = false,
+    val serviceMachineType: String? = null
 )
 
 // ========== FARM CROP PLANNER & CROPS MANAGEMENT ==========
@@ -165,7 +167,9 @@ data class NutrientItem(
     val stage: String,
     val dosage: String,
     val purpose: String,
-    val recommendedDealers: List<String> = emptyList()
+    val recommendedDealers: List<String> = emptyList(),
+    val isCompleted: Boolean = false,
+    val id: String = "${name}_${stage}".lowercase().replace(" ", "_")
 )
 
 data class MedicineItem(
@@ -197,9 +201,15 @@ data class FarmCrop(
     val estimatedYield: String = "40–45 Maunds/Acre"
 ) {
     val progressPercent: Float
-        get() = (daysElapsed.toFloat() / durationDays.toFloat()).coerceIn(0f, 1f)
+        get() = if (durationDays <= 0) 0f else (daysElapsed.toFloat() / durationDays.toFloat()).coerceIn(0f, 1f)
     val remainingDays: Int
         get() = maxOf(0, durationDays - daysElapsed)
+    val completedNutrientsCount: Int
+        get() = nutrientsSchedule.count { it.isCompleted }
+    val totalNutrientsCount: Int
+        get() = nutrientsSchedule.size
+    val nutrientCompletionProgress: Float
+        get() = if (nutrientsSchedule.isEmpty()) 0f else completedNutrientsCount.toFloat() / nutrientsSchedule.size.toFloat()
 }
 
 // ========== ZAMEEN-DARI KHATA (FARM EXPENSE & INCOME LEDGER) ==========
@@ -251,17 +261,69 @@ enum class Province(val displayName: String) {
     UNKNOWN("Pakistan (General)")
 }
 
+data class CalendarCropGuide(
+    val id: String,
+    val name: String,
+    val nameUrdu: String,
+    val namePashto: String,
+    val category: String,
+    val sowingDates: String,
+    val sowingDatesUrdu: String,
+    val sowingDatesPashto: String,
+    val seedSowingWindowDays: Int,
+    val cropDurationDays: String,
+    val harvestWindow: String,
+    val harvestWindowUrdu: String,
+    val harvestWindowPashto: String,
+    val seedRatePerAcre: String,
+    val varieties: List<String>,
+    val soilAndWaterTip: String,
+    val soilAndWaterTipUrdu: String,
+    val soilAndWaterTipPashto: String,
+    val fertilizerTip: String,
+    val fertilizerTipUrdu: String,
+    val fertilizerTipPashto: String
+)
+
 data class MonthInfo(
     val id: Int,
     val gregorianName: String,
     val pashtoName: String,
     val pashtoScript: String,
     val hijriName: String,
-    val baseCrops: List<String>
+    val baseCrops: List<String>,
+    val dateRangeLabel: String = "",
+    val seasonPhase: String = "",
+    val seasonPhaseUrdu: String = "",
+    val seasonPhasePashto: String = "",
+    val cropGuides: List<CalendarCropGuide> = emptyList()
+)
+
+data class DailyForecastUi(
+    val dateIso: String,
+    val dayLabelEn: String,
+    val dayLabelUr: String,
+    val dayLabelPs: String,
+    val weatherCode: Int,
+    val tempMaxC: Int,
+    val tempMinC: Int,
+    val precipitationProb: Int,
+    val isToday: Boolean = false
+)
+
+data class WeatherUiState(
+    val isLoading: Boolean = true,
+    val district: String = "Mardan",
+    val currentTempC: Int? = null,
+    val weatherCode: Int = 0,
+    val isDay: Boolean = true,
+    val windSpeedKmh: Int = 0,
+    val dailyForecast: List<DailyForecastUi> = emptyList(),
+    val errorMessage: String? = null
 )
 
 enum class NotificationType {
-    LIKE, COMMENT, REPLY, FOLLOW, ADVISORY, SHARE, MARKET_INQUIRY
+    LIKE, COMMENT, REPLY, FOLLOW, ADVISORY, SHARE, MARKET_INQUIRY, CROP_REMINDER, KHATA_ALERT
 }
 
 data class NotificationItem(
@@ -273,7 +335,11 @@ data class NotificationItem(
     val isRead: Boolean = false,
     val actorName: String,
     val targetPostId: String? = null,
-    val category: String = "COMMUNITY" // "COMMUNITY", "MARKET", "SYSTEM"
+    val category: String = "COMMUNITY", // "COMMUNITY", "MARKET", "CROP", "KHATA", "SYSTEM"
+    val titleEn: String = title,
+    val titlePs: String = title,
+    val messageEn: String = message,
+    val messagePs: String = message
 )
 
 data class MandiPrice(

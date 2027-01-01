@@ -30,6 +30,9 @@ import com.example.model.MarketplaceListing
 fun MarketplaceScreen(
     listings: List<MarketplaceListing>,
     appLanguage: AppLanguage = AppLanguage.URDU,
+    isLoggedIn: Boolean = false,
+    resolvedPhones: Map<String, String> = emptyMap(),
+    onRequireAuth: () -> Unit = {},
     onCreateListingClick: () -> Unit,
     onContactSellerClick: (MarketplaceListing) -> Unit,
     modifier: Modifier = Modifier
@@ -42,23 +45,32 @@ fun MarketplaceScreen(
 
     val categories = listOf(
         "All Categories" to if (isUrdu) "تمام اشیاء" else if (isPashto) "ټول توکي" else "All Categories",
+        "Machinery Service" to if (isUrdu) "مشینری سروس (فی گھنٹہ)" else if (isPashto) "د ماشینري خدمت (ساعت)" else "Machinery Service (Hr)",
+        "Machinery" to if (isUrdu) "مشینری خرید و فروخت" else if (isPashto) "ماشینري" else "Machinery",
         "Seeds" to if (isUrdu) "بیج" else if (isPashto) "تخمونه" else "Seeds",
         "Fertilizers" to if (isUrdu) "کھاد" else if (isPashto) "سرې" else "Fertilizers",
-        "Machinery" to if (isUrdu) "مشینری" else if (isPashto) "ماشینري" else "Machinery",
-        "Tools" to if (isUrdu) "اوزار" else if (isPashto) "وسایل" else "Tools",
         "Pesticides" to if (isUrdu) "ادویات" else if (isPashto) "درمل" else "Pesticides",
-        "Produce" to if (isUrdu) "فصل پیداوار" else if (isPashto) "حاصلات" else "Produce",
-        "Services" to if (isUrdu) "خدمات" else if (isPashto) "خدمتونه" else "Services"
+        "Tools" to if (isUrdu) "اوزار" else if (isPashto) "وسایل" else "Tools",
+        "Produce" to if (isUrdu) "فصل پیداوار" else if (isPashto) "حاصلات" else "Produce"
     )
 
     val filteredListings = remember(listings, searchQuery, selectedCategory) {
         listings.filter { item ->
-            val matchesCategory = (selectedCategory == "All Categories" || item.category.equals(selectedCategory, ignoreCase = true))
+            val matchesCategory = when (selectedCategory) {
+                "All Categories" -> true
+                "Machinery" -> item.category.equals("Machinery", ignoreCase = true) ||
+                        item.category.equals("Tractor & Machinery", ignoreCase = true)
+                "Machinery Service" -> item.category.equals("Machinery Service", ignoreCase = true) ||
+                        item.category.equals("Services", ignoreCase = true) ||
+                        item.isServicePerHour
+                else -> item.category.equals(selectedCategory, ignoreCase = true)
+            }
             val matchesSearch = if (searchQuery.isBlank()) true else {
                 item.title.contains(searchQuery, ignoreCase = true) ||
                 item.sellerName.contains(searchQuery, ignoreCase = true) ||
                 item.sellerDistrict.contains(searchQuery, ignoreCase = true) ||
-                item.description.contains(searchQuery, ignoreCase = true)
+                item.description.contains(searchQuery, ignoreCase = true) ||
+                (item.serviceMachineType?.contains(searchQuery, ignoreCase = true) == true)
             }
             matchesCategory && matchesSearch
         }
@@ -86,18 +98,19 @@ fun MarketplaceScreen(
                     ) {
                         Text(
                             text = if (isUrdu) "کسان منڈی" else if (isPashto) "د بزګرانو منډۍ" else "Kisaan Marketplace",
-                            fontSize = 19.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (isUrdu) "خرید و فروخت: بیج، کھاد اور زرعی آلات"
-                            else if (isPashto) "پېر او پلور: تخمونه، سرې او کرنیز وسایل"
-                            else "Buy & Sell: Seeds, Fertilizers & Machinery",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.primary,
+                            text = if (isUrdu) "بیج، کھاد، مشینری اور فی گھنٹہ سروس"
+                            else if (isPashto) "تخمونه، سرې، ماشینري او د ساعت خدمتونه"
+                            else "Seeds, Machinery & Hourly Farm Services",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -256,6 +269,9 @@ fun MarketplaceScreen(
                     ListingCard(
                         listing = listing,
                         appLanguage = appLanguage,
+                        isLoggedIn = isLoggedIn,
+                        resolvedPhone = resolvedPhones[listing.id],
+                        onRequireAuth = onRequireAuth,
                         onContactClick = { onContactSellerClick(listing) }
                     )
                 }
@@ -268,6 +284,9 @@ fun MarketplaceScreen(
 fun ListingCard(
     listing: MarketplaceListing,
     appLanguage: AppLanguage = AppLanguage.URDU,
+    isLoggedIn: Boolean = false,
+    resolvedPhone: String? = null,
+    onRequireAuth: () -> Unit = {},
     onContactClick: () -> Unit
 ) {
     val isUrdu = appLanguage == AppLanguage.URDU
@@ -305,13 +324,17 @@ fun ListingCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer
+                        color = if (listing.isServicePerHour) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Text(
-                            text = listing.category,
+                            text = if (listing.isServicePerHour) {
+                                listing.serviceMachineType ?: if (isUrdu) "مشینری سروس" else if (isPashto) "د ماشینري خدمت" else "Hourly Service"
+                            } else {
+                                listing.category
+                            },
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            color = if (listing.isServicePerHour) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
@@ -322,7 +345,11 @@ fun ListingCard(
                     Spacer(modifier = Modifier.weight(1f))
 
                     Text(
-                        text = "Rs. ${listing.price} / ${listing.unit}",
+                        text = if (listing.isServicePerHour || listing.unit.equals("Hour", ignoreCase = true)) {
+                            "Rs. ${listing.price} / " + if (isUrdu) "گھنٹہ" else if (isPashto) "ساعت" else "Hr"
+                        } else {
+                            "Rs. ${listing.price} / ${listing.unit}"
+                        },
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.primary,
@@ -428,65 +455,104 @@ fun ListingCard(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Action Buttons: Direct Call, WhatsApp & Full Contact
+                // Action Buttons: Auth-gated Direct Call, WhatsApp & Full Contact Details
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val context = androidx.compose.ui.platform.LocalContext.current
-
-                    Button(
-                        onClick = {
-                            val cleanNumber = listing.sellerPhone.replace(Regex("[^0-9+]"), "")
-                            val dialIntent = android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$cleanNumber"))
-                            context.startActivity(dialIntent)
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 40.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.Call, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (isUrdu) "کال" else if (isPashto) "اړیکه" else "Call",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    val visiblePhone = if (isLoggedIn) {
+                        resolvedPhone?.takeIf { it.isNotBlank() } ?: listing.sellerPhone.takeIf { it.isNotBlank() }
+                    } else {
+                        null
                     }
 
-                    Button(
-                        onClick = {
-                            val cleanNumber = listing.sellerPhone.replace(Regex("[^0-9]"), "")
-                            val formattedNumber = if (cleanNumber.startsWith("0")) "92" + cleanNumber.substring(1) else cleanNumber
-                            val text = android.net.Uri.encode("السلام علیکم، میں نے کسان بک پر آپ کا اشتہار برائے ${listing.title} دیکھا ہے۔")
-                            val waIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/$formattedNumber?text=$text"))
-                            context.startActivity(waIntent)
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 40.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color.White)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (isUrdu) "واٹس ایپ" else if (isPashto) "واټساپ" else "WhatsApp",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    if (!isLoggedIn) {
+                        Button(
+                            onClick = onRequireAuth,
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            modifier = Modifier
+                                .weight(1.7f)
+                                .heightIn(min = 40.dp)
+                                .testTag("listing_signin_contact_${listing.id}")
+                        ) {
+                            Icon(imageVector = Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isUrdu) "رابطے کے لیے سائن ان"
+                                else if (isPashto) "اړیکې لپاره ننوځئ"
+                                else "Sign in to Contact",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                if (visiblePhone.isNullOrBlank()) {
+                                    onContactClick()
+                                } else {
+                                    val cleanNumber = visiblePhone.replace(Regex("[^0-9+]"), "")
+                                    val dialIntent = android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$cleanNumber"))
+                                    context.startActivity(dialIntent)
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 40.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.Call, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (isUrdu) "کال" else if (isPashto) "اړیکه" else "Call",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                if (visiblePhone.isNullOrBlank()) {
+                                    onContactClick()
+                                } else {
+                                    val cleanNumber = visiblePhone.replace(Regex("[^0-9]"), "")
+                                    val formattedNumber = if (cleanNumber.startsWith("0")) "92" + cleanNumber.substring(1) else cleanNumber
+                                    val text = android.net.Uri.encode("السلام علیکم، میں نے کسان بک پر آپ کا اشتہار برائے ${listing.title} دیکھا ہے۔")
+                                    val waIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/$formattedNumber?text=$text"))
+                                    context.startActivity(waIntent)
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 40.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color.White)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (isUrdu) "واٹس ایپ" else if (isPashto) "واټساپ" else "WhatsApp",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
                     OutlinedButton(

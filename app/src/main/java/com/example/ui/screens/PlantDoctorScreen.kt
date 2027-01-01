@@ -56,6 +56,10 @@ fun PlantDoctorScreen(
     dealers: List<Farmer> = emptyList(),
     listings: List<MarketplaceListing> = emptyList(),
     appLanguage: AppLanguage = AppLanguage.URDU,
+    isLoggedIn: Boolean = false,
+    resolvedPhones: Map<String, String> = emptyMap(),
+    onRequireAuth: () -> Unit = {},
+    onOpenListingContact: (MarketplaceListing) -> Unit = {},
     onBackClick: () -> Unit = {},
     onContactDealer: (Farmer) -> Unit = {}
 ) {
@@ -192,7 +196,8 @@ fun PlantDoctorScreen(
                         Text(
                             text = if (isUrdu) "فصل بیماری سکینر" else if (isPashto) "د فصل ناروغۍ سکینر" else "Crop Problem Scanner",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            fontSize = 20.sp,
+                            color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -200,8 +205,9 @@ fun PlantDoctorScreen(
                             text = if (isUrdu) "فصل اور پودوں کے امراض کا سائنسی معائنہ"
                             else if (isPashto) "د فصلونو او بوټو ناروغیو ساینسي معاینه"
                             else "Crop & plant disease diagnostics",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -625,25 +631,29 @@ fun PlantDoctorScreen(
                                             )
                                         }
 
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
+                                        val visiblePhone = if (isLoggedIn) {
+                                            resolvedPhones[item.id]?.takeIf { it.isNotBlank() }
+                                                ?: item.sellerPhone.takeIf { it.isNotBlank() }
+                                        } else {
+                                            null
+                                        }
+
+                                        if (!isLoggedIn) {
                                             Button(
-                                                onClick = {
-                                                    val cleanNumber = item.sellerPhone.replace(Regex("[^0-9+]"), "")
-                                                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanNumber"))
-                                                    context.startActivity(dialIntent)
-                                                },
+                                                onClick = onRequireAuth,
                                                 shape = RoundedCornerShape(8.dp),
                                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                                modifier = Modifier.weight(1f).height(38.dp)
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(38.dp)
                                             ) {
-                                                Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(13.dp))
+                                                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(13.dp))
                                                 Spacer(Modifier.width(4.dp))
                                                 Text(
-                                                    text = if (isUrdu) "کال" else if (isPashto) "اړیکه" else "Call",
+                                                    text = if (isUrdu) "رابطے کے لیے سائن ان"
+                                                    else if (isPashto) "اړیکې لپاره ننوځئ"
+                                                    else "Sign in to Contact",
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     maxLines = 1,
@@ -651,31 +661,67 @@ fun PlantDoctorScreen(
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             }
-
-                                            Button(
-                                                onClick = {
-                                                    val cleanNumber = item.sellerPhone.replace(Regex("[^0-9]"), "")
-                                                    val formattedNumber = if (cleanNumber.startsWith("0")) "92" + cleanNumber.substring(1) else cleanNumber
-                                                    val msg = Uri.encode("السلام علیکم، کسان بک پر میں نے ${item.title} کا اشتہار دیکھا ہے، کیا یہ دستیاب ہے؟")
-                                                    val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$formattedNumber?text=$msg"))
-                                                    context.startActivity(waIntent)
-                                                },
-                                                shape = RoundedCornerShape(8.dp),
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                                                modifier = Modifier.weight(1f).height(38.dp)
+                                        } else {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
-                                                Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color.White)
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(
-                                                    text = if (isUrdu) "واٹس ایپ" else if (isPashto) "واټساپ" else "WhatsApp",
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = Color.White,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
+                                                Button(
+                                                    onClick = {
+                                                        if (visiblePhone.isNullOrBlank()) {
+                                                            onOpenListingContact(item)
+                                                        } else {
+                                                            val cleanNumber = visiblePhone.replace(Regex("[^0-9+]"), "")
+                                                            val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanNumber"))
+                                                            context.startActivity(dialIntent)
+                                                        }
+                                                    },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                                    modifier = Modifier.weight(1f).height(38.dp)
+                                                ) {
+                                                    Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(13.dp))
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text(
+                                                        text = if (isUrdu) "کال" else if (isPashto) "اړیکه" else "Call",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+
+                                                Button(
+                                                    onClick = {
+                                                        if (visiblePhone.isNullOrBlank()) {
+                                                            onOpenListingContact(item)
+                                                        } else {
+                                                            val cleanNumber = visiblePhone.replace(Regex("[^0-9]"), "")
+                                                            val formattedNumber = if (cleanNumber.startsWith("0")) "92" + cleanNumber.substring(1) else cleanNumber
+                                                            val msg = Uri.encode("السلام علیکم، کسان بک پر میں نے ${item.title} کا اشتہار دیکھا ہے، کیا یہ دستیاب ہے؟")
+                                                            val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$formattedNumber?text=$msg"))
+                                                            context.startActivity(waIntent)
+                                                        }
+                                                    },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
+                                                    modifier = Modifier.weight(1f).height(38.dp)
+                                                ) {
+                                                    Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color.White)
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text(
+                                                        text = if (isUrdu) "واٹس ایپ" else if (isPashto) "واټساپ" else "WhatsApp",
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
                                             }
                                         }
                                     }

@@ -1,11 +1,12 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Payments
@@ -14,8 +15,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -44,54 +47,54 @@ fun AddKhataEntryDialog(
 
     val categories = listOf(
         "Seed" to if (isUrdu) "بیج" else if (isPashto) "تخم" else "Seed",
-        "Fertilizer" to if (isUrdu) "کھاد" else if (isPashto) "کود" else "Fertilizer",
-        "Land Prep" to if (isUrdu) "زمین تیاری / ٹریکٹر" else if (isPashto) "ځمکه چمتووالی" else "Land Prep",
-        "Spray / Medicine" to if (isUrdu) "سپرے / زرعی دوا" else if (isPashto) "درمل" else "Spray / Medicine",
-        "Tube Well / Water" to if (isUrdu) "پانی / ٹیوب ویل" else if (isPashto) "اوبه" else "Water",
+        "Fertilizer" to if (isUrdu) "کھاد" else if (isPashto) "سره" else "Fertilizer",
+        "Land Prep" to if (isUrdu) "زمین تیاری" else if (isPashto) "ځمکه چمتووالی" else "Land Prep",
+        "Spray / Medicine" to if (isUrdu) "سپرے اور دوا" else if (isPashto) "درمل" else "Spray / Medicine",
+        "Water" to if (isUrdu) "پانی / ٹیوب ویل" else if (isPashto) "اوبه" else "Water",
         "Labor" to if (isUrdu) "مزدوری" else if (isPashto) "مزدوري" else "Labor",
         "Harvest Sale" to if (isUrdu) "فصل فروخت" else if (isPashto) "حاصل پلور" else "Harvest Sale",
         "Other" to if (isUrdu) "دیگر" else if (isPashto) "نور" else "Other"
     )
 
     val titleText = when {
-        isUrdu -> "نیا اندراج شامل کریں"
-        isPashto -> "نوې اندراج اضافه کړئ"
-        else -> "Add New Ledger Entry"
+        isUrdu -> "نیا کھاتہ اندراج"
+        isPashto -> "نوی حساب ثبت کړئ"
+        else -> "Add Ledger Entry"
     }
 
     val expenseLabel = when {
-        isUrdu -> "خرچ (Expense)"
-        isPashto -> "مصرف (Expense)"
+        isUrdu -> "خرچہ"
+        isPashto -> "لګښت"
         else -> "Expense"
     }
 
     val incomeLabel = when {
-        isUrdu -> "آمدن (Income)"
-        isPashto -> "عاید (Income)"
+        isUrdu -> "آمدن"
+        isPashto -> "عاید"
         else -> "Income"
     }
 
     val amountLabel = when {
         isUrdu -> "رقم (روپے)"
-        isPashto -> "رقم (روپۍ)"
+        isPashto -> "مبلغ (روپۍ)"
         else -> "Amount (PKR)"
     }
 
     val descLabel = when {
-        isUrdu -> "تفصیل یا مقصد (مثلاً 2 بوری ڈی اے پی)"
-        isPashto -> "تفصیل یا مقصد"
-        else -> "Description / Purpose"
+        isUrdu -> "تفصیل یا مقصد (اختیاری)"
+        isPashto -> "تفصیل یا مقصد (اختیاري)"
+        else -> "Description / Purpose (Optional)"
     }
 
     val cropLabel = when {
         isUrdu -> "متعلقہ فصل منتخب کریں"
-        isPashto -> "اړونده فصل غوره کړئ"
-        else -> "Select Associated Crop"
+        isPashto -> "اړونده فصل وټاکئ"
+        else -> "Associated Crop"
     }
 
     val categoryLabel = when {
-        isUrdu -> "کیٹیگری"
-        isPashto -> "کټګورۍ"
+        isUrdu -> "مد / قسم"
+        isPashto -> "کټګوري"
         else -> "Category"
     }
 
@@ -103,9 +106,12 @@ fun AddKhataEntryDialog(
 
     val cancelLabel = when {
         isUrdu -> "منسوخ"
-        isPashto -> "لغوه کول"
+        isPashto -> "لغوه"
         else -> "Cancel"
     }
+
+    val parsedAmount = amountText.toLongOrNull() ?: 0L
+    val isSaveEnabled = parsedAmount > 0L
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -113,9 +119,9 @@ fun AddKhataEntryDialog(
     ) {
         Card(
             modifier = Modifier
-                .fillMaxWidth(0.95f)
+                .fillMaxWidth(0.94f)
                 .wrapContentHeight()
-                .padding(16.dp),
+                .padding(12.dp),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
@@ -123,8 +129,9 @@ fun AddKhataEntryDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Header
                 Row(
@@ -136,12 +143,15 @@ fun AddKhataEntryDialog(
                         text = titleText,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Close"
+                            contentDescription = cancelLabel
                         )
                     }
                 }
@@ -152,27 +162,39 @@ fun AddKhataEntryDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
-                        onClick = { selectedType = KhataType.EXPENSE },
-                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            selectedType = KhataType.EXPENSE
+                            if (selectedCategory == "Harvest Sale") selectedCategory = "Seed"
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("khata_type_expense"),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (selectedType == KhataType.EXPENSE) Color(0xFFC62828) else MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = if (selectedType == KhataType.EXPENSE) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(expenseLabel, fontWeight = FontWeight.Bold)
+                        Text(expenseLabel, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
 
                     Button(
-                        onClick = { selectedType = KhataType.INCOME },
-                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            selectedType = KhataType.INCOME
+                            selectedCategory = "Harvest Sale"
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("khata_type_income"),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (selectedType == KhataType.INCOME) Color(0xFF2E7D32) else MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = if (selectedType == KhataType.INCOME) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(incomeLabel, fontWeight = FontWeight.Bold)
+                        Text(incomeLabel, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
 
@@ -181,11 +203,14 @@ fun AddKhataEntryDialog(
                     value = amountText,
                     onValueChange = { if (it.all { char -> char.isDigit() }) amountText = it },
                     label = { Text(amountLabel) },
+                    placeholder = { Text("5000") },
                     leadingIcon = {
                         Icon(Icons.Default.Payments, contentDescription = null)
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("khata_amount_input"),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -195,32 +220,47 @@ fun AddKhataEntryDialog(
                     value = description,
                     onValueChange = { description = it },
                     label = { Text(descLabel) },
-                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = {
+                        Text(
+                            if (isUrdu) "مثلاً 2 بوری ڈی اے پی کھاد"
+                            else if (isPashto) "د بېلګې په توګه 2 بوجۍ DAP سره"
+                            else "e.g. 2 bags DAP fertilizer"
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("khata_description_input"),
                     minLines = 2,
                     maxLines = 3,
                     shape = RoundedCornerShape(12.dp)
                 )
 
-                // Crop selection
-                if (crops.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = cropLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(crops) { crop ->
-                                val isSelected = crop.id == selectedCropId
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = { selectedCropId = crop.id },
-                                    label = { Text(crop.cropName) },
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                            }
+                // Crop selection (registered crops + General Farm)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = cropLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(crops, key = { it.id }) { crop ->
+                            val isSelected = crop.id == selectedCropId
+                            val label = if (isUrdu || isPashto) crop.cropNameUrdu.ifBlank { crop.cropName } else crop.cropName
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { selectedCropId = crop.id },
+                                label = { Text(label, maxLines = 1, softWrap = false) },
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                        }
+                        item {
+                            val generalLabel = if (isUrdu) "عام فارم" else if (isPashto) "عمومي فارم" else "General Farm"
+                            FilterChip(
+                                selected = selectedCropId.isBlank(),
+                                onClick = { selectedCropId = "" },
+                                label = { Text(generalLabel, maxLines = 1, softWrap = false) },
+                                shape = RoundedCornerShape(8.dp)
+                            )
                         }
                     }
                 }
@@ -232,15 +272,13 @@ fun AddKhataEntryDialog(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium
                     )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(categories) { (catKey, catDisplayName) ->
                             val isSelected = catKey == selectedCategory
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { selectedCategory = catKey },
-                                label = { Text(catDisplayName) },
+                                label = { Text(catDisplayName, maxLines = 1, softWrap = false) },
                                 shape = RoundedCornerShape(8.dp)
                             )
                         }
@@ -254,38 +292,45 @@ fun AddKhataEntryDialog(
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(cancelLabel)
+                        Text(cancelLabel, maxLines = 1, softWrap = false)
                     }
 
                     Button(
                         onClick = {
-                            val parsedAmount = amountText.toLongOrNull() ?: 0L
-                            if (parsedAmount > 0L && description.isNotBlank()) {
+                            if (parsedAmount > 0L) {
                                 val selectedCrop = crops.find { it.id == selectedCropId }
+                                val localizedCat = categories.find { it.first == selectedCategory }?.second ?: selectedCategory
+                                val finalDesc = description.trim().ifEmpty { localizedCat }
                                 val newEntry = KhataEntry(
                                     id = UUID.randomUUID().toString(),
-                                    cropId = selectedCropId.ifBlank { null },
-                                    cropName = selectedCrop?.cropName ?: if (isUrdu) "عام فارم" else "General Farm",
+                                    cropId = selectedCrop?.id,
+                                    cropName = selectedCrop?.cropName
+                                        ?: if (isUrdu) "عام فارم" else if (isPashto) "عمومي فارم" else "General Farm",
                                     type = selectedType,
-                                    category = selectedCategory,
+                                    category = localizedCat,
                                     amount = parsedAmount,
-                                    description = description.trim(),
-                                    date = if (isUrdu) "آج" else "Today"
+                                    description = finalDesc,
+                                    date = if (isUrdu) "آج" else if (isPashto) "نن" else "Today"
                                 )
                                 onSave(newEntry)
                             }
                         },
-                        modifier = Modifier.weight(1f),
-                        enabled = (amountText.toLongOrNull() ?: 0L) > 0L && description.isNotBlank(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("khata_save_button"),
+                        enabled = isSaveEnabled,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary
                         )
                     ) {
-                        Text(saveLabel)
+                        Text(saveLabel, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }

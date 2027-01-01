@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,9 +28,11 @@ import com.example.localization.AppLanguage
 import com.example.localization.Strings
 import com.example.model.NotificationItem
 import com.example.model.NotificationType
+import com.example.ui.components.UndoBanner
+import com.example.viewmodel.DeletedNotificationUndo
 
 enum class NotifCategoryFilter {
-    ALL, COMMUNITY, MARKET, SYSTEM
+    ALL, FARM, COMMUNITY, MARKET, SYSTEM
 }
 
 enum class CommunitySubFilter {
@@ -40,10 +43,14 @@ enum class CommunitySubFilter {
 @Composable
 fun NotificationsScreen(
     notifications: List<NotificationItem>,
-    appLanguage: AppLanguage = AppLanguage.URDU,
+    appLanguage: AppLanguage = AppLanguage.ENGLISH,
+    undoState: DeletedNotificationUndo? = null,
     onBackClick: () -> Unit,
     onNotificationClick: (NotificationItem) -> Unit,
     onMarkAllRead: () -> Unit,
+    onDeleteNotification: (String) -> Unit = {},
+    onUndoDelete: () -> Unit = {},
+    onDismissUndo: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isUrdu = appLanguage == AppLanguage.URDU
@@ -56,6 +63,10 @@ fun NotificationsScreen(
         notifications.filter { notif ->
             when (selectedCategory) {
                 NotifCategoryFilter.ALL -> true
+                NotifCategoryFilter.FARM -> notif.category.equals("CROP", ignoreCase = true) ||
+                        notif.category.equals("KHATA", ignoreCase = true) ||
+                        notif.type == NotificationType.CROP_REMINDER ||
+                        notif.type == NotificationType.KHATA_ALERT
                 NotifCategoryFilter.MARKET -> notif.category.equals("MARKET", ignoreCase = true) || notif.type == NotificationType.MARKET_INQUIRY
                 NotifCategoryFilter.SYSTEM -> notif.category.equals("SYSTEM", ignoreCase = true) || notif.type == NotificationType.ADVISORY
                 NotifCategoryFilter.COMMUNITY -> {
@@ -108,9 +119,9 @@ fun NotificationsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = if (isUrdu) "اطلاعات اور پیغامات" else if (isPashto) "خبرتیاوې او پیغامونه" else "Alerts & Messages",
-                                fontSize = 18.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -119,7 +130,8 @@ fun NotificationsScreen(
                                 else if (isPashto) "د فصل، ټولنې او منډۍ خبرتیاوې"
                                 else "Crop, community & market alerts",
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -128,6 +140,7 @@ fun NotificationsScreen(
 
                     TextButton(
                         onClick = onMarkAllRead,
+                        enabled = notifications.any { !it.isRead },
                         modifier = Modifier.testTag("mark_all_read_button")
                     ) {
                         Text(
@@ -160,6 +173,25 @@ fun NotificationsScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = selectedCategory == NotifCategoryFilter.FARM,
+                            onClick = { selectedCategory = NotifCategoryFilter.FARM },
+                            label = {
+                                Text(
+                                    text = if (isUrdu) "فصل و کھاتہ" else if (isPashto) "فصل او حساب" else "Crops & Ledger",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            leadingIcon = { Icon(Icons.Default.Agriculture, null, Modifier.size(16.dp)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary
@@ -312,49 +344,76 @@ fun NotificationsScreen(
         },
         modifier = modifier
     ) { innerPadding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .background(MaterialTheme.colorScheme.background)
         ) {
-            if (filteredNotifications.isEmpty()) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Default.NotificationsNone,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = if (isUrdu) "کوئی نیا الرٹ نہیں ہے"
-                                else if (isPashto) "کومه نوې خبرتیا نشته"
-                                else "No notifications yet",
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 84.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (filteredNotifications.isEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsNone,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(48.dp)
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = if (isUrdu) "کوئی نیا الرٹ نہیں ہے"
+                                    else if (isPashto) "کومه نوې خبرتیا نشته"
+                                    else "No notifications yet",
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     }
-                }
-            } else {
-                items(filteredNotifications, key = { it.id }) { item ->
-                    NotificationCard(
-                        item = item,
-                        appLanguage = appLanguage,
-                        onClick = { onNotificationClick(item) }
-                    )
+                } else {
+                    items(filteredNotifications, key = { it.id }) { item ->
+                        NotificationCard(
+                            item = item,
+                            appLanguage = appLanguage,
+                            onClick = { onNotificationClick(item) },
+                            onDeleteClick = { onDeleteNotification(item.id) }
+                        )
+                    }
                 }
             }
+
+            val undoLabel = if (isUrdu) "واپس لائیں" else if (isPashto) "بیرته راوړل" else "UNDO"
+            val undoMsg = undoState?.notification?.let { n ->
+                val titleText = when (appLanguage) {
+                    AppLanguage.ENGLISH -> n.titleEn.ifBlank { n.title }
+                    AppLanguage.PASHTO -> n.titlePs.ifBlank { n.title }
+                    AppLanguage.URDU -> n.title
+                }
+                if (isUrdu) "$titleText حذف کر دیا گیا"
+                else if (isPashto) "$titleText پاک شو"
+                else "$titleText removed"
+            } ?: ""
+
+            UndoBanner(
+                visible = undoState != null,
+                undoKey = undoState?.notification?.id,
+                message = undoMsg,
+                undoLabel = undoLabel,
+                onUndo = onUndoDelete,
+                onDismiss = onDismissUndo,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }
@@ -362,11 +421,23 @@ fun NotificationsScreen(
 @Composable
 fun NotificationCard(
     item: NotificationItem,
-    appLanguage: AppLanguage = AppLanguage.URDU,
-    onClick: () -> Unit
+    appLanguage: AppLanguage = AppLanguage.ENGLISH,
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit = {}
 ) {
     val isUrdu = appLanguage == AppLanguage.URDU
     val isPashto = appLanguage == AppLanguage.PASHTO
+
+    val displayTitle = when (appLanguage) {
+        AppLanguage.ENGLISH -> item.titleEn.ifBlank { item.title }
+        AppLanguage.PASHTO -> item.titlePs.ifBlank { item.title }
+        AppLanguage.URDU -> item.title
+    }
+    val displayMessage = when (appLanguage) {
+        AppLanguage.ENGLISH -> item.messageEn.ifBlank { item.message }
+        AppLanguage.PASHTO -> item.messagePs.ifBlank { item.message }
+        AppLanguage.URDU -> item.message
+    }
 
     val icon: ImageVector = when (item.type) {
         NotificationType.LIKE -> Icons.Default.Favorite
@@ -375,6 +446,8 @@ fun NotificationCard(
         NotificationType.FOLLOW -> Icons.Default.PersonAdd
         NotificationType.MARKET_INQUIRY -> Icons.Default.Storefront
         NotificationType.ADVISORY -> Icons.Default.WbSunny
+        NotificationType.CROP_REMINDER -> Icons.Default.Eco
+        NotificationType.KHATA_ALERT -> Icons.Default.AccountBalanceWallet
     }
 
     val iconColor: Color = when (item.type) {
@@ -384,6 +457,8 @@ fun NotificationCard(
         NotificationType.FOLLOW -> Color(0xFF2E7D32)
         NotificationType.MARKET_INQUIRY -> Color(0xFFE65100)
         NotificationType.ADVISORY -> Color(0xFFF57F17)
+        NotificationType.CROP_REMINDER -> Color(0xFF2E7D32)
+        NotificationType.KHATA_ALERT -> Color(0xFF00695C)
     }
 
     Card(
@@ -402,7 +477,7 @@ fun NotificationCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -424,7 +499,7 @@ fun NotificationCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = item.title,
+                    text = displayTitle,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -433,7 +508,7 @@ fun NotificationCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = item.message,
+                    text = displayMessage,
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 17.sp
@@ -459,8 +534,10 @@ fun NotificationCard(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                     ) {
                         Text(
-                            text = when (item.category) {
+                            text = when (item.category.uppercase()) {
                                 "MARKET" -> Strings.tabMarket(appLanguage)
+                                "CROP" -> if (isUrdu) "فصل پلانر" else if (isPashto) "فصل پلان" else "Crop Planner"
+                                "KHATA" -> if (isUrdu) "کھاتہ" else if (isPashto) "حساب" else "Farm Ledger"
                                 "SYSTEM" -> if (isUrdu) "سسٹم" else if (isPashto) "غونډال" else "System"
                                 else -> Strings.tabCommunity(appLanguage)
                             },
@@ -477,12 +554,26 @@ fun NotificationCard(
             }
 
             if (!item.isRead) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primary)
+                )
+            }
+
+            IconButton(
+                onClick = onDeleteClick,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("delete_notif_${item.id}")
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = if (isUrdu) "حذف کریں" else if (isPashto) "پاکول" else "Delete alert",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
